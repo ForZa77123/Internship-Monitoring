@@ -23,42 +23,42 @@ const navItems = [
   {
     href: "/admin/dashboard",
     label: "Dashboard",
-    description: "Monitor real-time",
+    description: "Pantau kehadiran real-time",
     icon: LayoutDashboard,
     id: "nav-admin-dashboard",
   },
   {
     href: "/admin/validation",
-    label: "Validasi",
-    description: "Logsheet & presence",
+    label: "Validasi Logsheet",
+    description: "Periksa laporan tugas intern",
     icon: CheckSquare,
     id: "nav-admin-validation",
   },
   {
     href: "/admin/interns",
     label: "Kelola Intern",
-    description: "CRUD peserta",
+    description: "Daftar & atur akun peserta",
     icon: UserCog,
     id: "nav-admin-interns",
   },
   {
     href: "/admin/presence",
     label: "Riwayat Kehadiran",
-    description: "Presence per peserta",
+    description: "Rekap harian deteksi AI",
     icon: History,
     id: "nav-admin-presence",
   },
   {
     href: "/admin/logs",
-    label: "Log Aktivitas",
-    description: "Riwayat aksi pengguna",
+    label: "Log Sistem",
+    description: "Audit aksi pengguna",
     icon: ScrollText,
     id: "nav-admin-logs",
   },
   {
     href: "/admin/export",
-    label: "Ekspor",
-    description: "Unduh laporan CSV",
+    label: "Ekspor Laporan",
+    description: "Unduh rekap data CSV",
     icon: FileDown,
     id: "nav-admin-export",
   },
@@ -114,7 +114,19 @@ function SidebarContent({ adminName }: { adminName: string }) {
               )}
             >
               <Icon className={cn("w-4 h-4 shrink-0")} />
-              <span className="truncate">{item.label}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate leading-tight">{item.label}</p>
+                <p
+                  className={cn(
+                    "text-[11px] truncate leading-tight mt-0.5 font-normal",
+                    isActive
+                      ? "text-primary-foreground/80"
+                      : "text-muted-foreground/80"
+                  )}
+                >
+                  {item.description}
+                </p>
+              </div>
             </Link>
           );
         })}

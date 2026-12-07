@@ -127,3 +127,109 @@ export function calculateDiscrepancy(
 
   return { activityMinutes, activePresenceMinutes, discrepancyMinutes, hasFlaggedDiscrepancy };
 }
+
+export interface DailyPresenceSummary {
+  date: string; // YYYY-MM-DD (WIB)
+  firstSeen: string; // ISO timestamp (jam datang / pertama terdeteksi)
+  lastSeen: string; // ISO timestamp (jam keluar / terakhir terdeteksi)
+  activeMinutes: number;
+  idleMinutes: number;
+  awayMinutes: number;
+  totalPresenceMinutes: number; // activeMinutes + idleMinutes
+  totalDetections: number;
+  latestStatus: "ACTIVE" | "IDLE" | "AWAY";
+}
+
+/**
+ * Summarize raw PresenceLogs into clean per-day (WIB) attendance records:
+ * arrival time (firstSeen), departure/last seen time (lastSeen),
+ * active duration, idle duration, and away duration.
+ */
+export function summarizeDailyPresence(
+  logs: Array<{ status: "ACTIVE" | "IDLE" | "AWAY"; timestamp: Date | string }>,
+  now: Date = new Date()
+): DailyPresenceSummary[] {
+  if (!logs || logs.length === 0) return [];
+
+  const grouped = new Map<
+    string,
+    Array<{ status: "ACTIVE" | "IDLE" | "AWAY"; timestamp: Date }>
+  >();
+
+  for (const log of logs) {
+    const ts = new Date(log.timestamp);
+    if (isNaN(ts.getTime())) continue;
+    const dateKey = getWIBDateString(ts);
+    const bucket = grouped.get(dateKey);
+    if (bucket) {
+      bucket.push({ status: log.status, timestamp: ts });
+    } else {
+      grouped.set(dateKey, [{ status: log.status, timestamp: ts }]);
+    }
+  }
+
+  const todayStr = getWIBDateString(now);
+  const cap = 15 * 60 * 1000;
+  const summaries: DailyPresenceSummary[] = [];
+
+  for (const [dateStr, dayLogs] of grouped.entries()) {
+    const sorted = [...dayLogs].sort(
+      (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
+    );
+
+    const presentLogs = sorted.filter(
+      (l) => l.status === "ACTIVE" || l.status === "IDLE"
+    );
+    const firstLog = presentLogs.length > 0 ? presentLogs[0] : sorted[0];
+    const lastLog =
+      presentLogs.length > 0 ? presentLogs[presentLogs.length - 1] : sorted[sorted.length - 1];
+
+    let activeMs = 0;
+    let idleMs = 0;
+    let awayMs = 0;
+
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const gap = Math.min(
+        Math.max(0, sorted[i + 1].timestamp.getTime() - sorted[i].timestamp.getTime()),
+        cap
+      );
+      if (sorted[i].status === "ACTIVE") activeMs += gap;
+      else if (sorted[i].status === "IDLE") idleMs += gap;
+      else if (sorted[i].status === "AWAY") awayMs += gap;
+    }
+
+    const lastEntry = sorted[sorted.length - 1];
+    const { dayEnd } = getWIBDayBounds(dateStr);
+    const windowEndMs =
+      dateStr === todayStr
+        ? Math.min(now.getTime(), dayEnd.getTime())
+        : dayEnd.getTime();
+    const tailGap = Math.min(
+      Math.max(0, windowEndMs - lastEntry.timestamp.getTime()),
+      cap
+    );
+    if (tailGap > 0) {
+      if (lastEntry.status === "ACTIVE") activeMs += tailGap;
+      else if (lastEntry.status === "IDLE") idleMs += tailGap;
+      else if (lastEntry.status === "AWAY") awayMs += tailGap;
+    }
+
+    const activeMinutes = Math.floor(activeMs / 60_000);
+    const idleMinutes = Math.floor(idleMs / 60_000);
+    const awayMinutes = Math.floor(awayMs / 60_000);
+
+    summaries.push({
+      date: dateStr,
+      firstSeen: firstLog.timestamp.toISOString(),
+      lastSeen: lastLog.timestamp.toISOString(),
+      activeMinutes,
+      idleMinutes,
+      awayMinutes,
+      totalPresenceMinutes: activeMinutes + idleMinutes,
+      totalDetections: sorted.length,
+      latestStatus: lastEntry.status,
+    });
+  }
+
+  return summaries.sort((a, b) => b.date.localeCompare(a.date));
+}

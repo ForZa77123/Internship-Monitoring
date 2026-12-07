@@ -16,6 +16,7 @@ import {
   Eye,
   EyeOff,
   UsersRound,
+  Info,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -187,19 +188,33 @@ export default function ManageInternsPage() {
 
   return (
     <div className="p-6 sm:p-8 max-w-5xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            Kelola Peserta Magang
+          <div className="flex items-center gap-2 mb-1">
+            <UsersRound className="w-4 h-4 text-primary" />
+            <span className="text-[10px] text-primary uppercase tracking-widest font-semibold">
+              Manajemen Akun
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+            Kelola Akun Peserta Magang
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Tambah, edit, atau hapus akun peserta
+            Daftarkan akun login peserta magang, atur divisi, reset password, atau perbarui akun yang otomatis terbuat dari deteksi AI.
           </p>
         </div>
-        <Button id="open-create-intern-btn" onClick={openCreateForm} disabled={isFormOpen}>
+        <Button id="open-create-intern-btn" onClick={openCreateForm} disabled={isFormOpen} className="self-start sm:self-auto">
           <UserPlus className="w-4 h-4" />
-          Tambah Peserta
+          Tambah Akun Intern
         </Button>
+      </div>
+
+      {/* Panduan Singkat Pendaftaran Akun */}
+      <div className="flex items-start gap-3 p-4 mb-6 rounded-xl bg-primary/[0.04] border border-primary/15">
+        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+        <div className="text-xs text-muted-foreground leading-relaxed">
+          <strong className="text-foreground">Info Pendaftaran Akun:</strong> Akun peserta dapat dibuat secara <strong className="text-foreground">manual</strong> melalui tombol <em>Tambah Akun Intern</em>, atau <strong className="text-foreground">otomatis dibuat</strong> saat wajah peserta pertama kali dikenali oleh kamera AI. Gunakan tombol <strong className="text-foreground">Edit Akun</strong> untuk melengkapi divisi, email, atau mengganti password login peserta.
+        </div>
       </div>
 
       {successMessage && (
@@ -213,12 +228,12 @@ export default function ManageInternsPage() {
         <Card className="mb-6">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">
-              {editingIntern ? `Edit Peserta — ${editingIntern.name}` : "Tambah Peserta Baru"}
+              {editingIntern ? `Edit Akun Intern — ${editingIntern.name}` : "Tambah Akun Intern Baru"}
             </CardTitle>
             <CardDescription>
               {editingIntern
-                ? "Perbarui nama, email, atau reset password peserta."
-                : "Isi data untuk mendaftarkan peserta magang baru."}
+                ? "Perbarui nama, email login, divisi, atau atur password baru untuk peserta ini."
+                : "Daftarkan akun login baru agar peserta dapat mengisi logsheet harian di Portal Magang."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -324,17 +339,20 @@ export default function ManageInternsPage() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
           id="search-interns"
-          placeholder="Cari nama atau email..."
+          placeholder="Cari nama, email, atau divisi peserta..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9"
         />
       </div>
 
-      <div className="space-y-2">
-        <h2 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
-          Daftar ({filteredInterns.length})
-        </h2>
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Daftar Akun Peserta ({filteredInterns.length}
+            {searchQuery ? ` dari ${interns.length}` : ""})
+          </h2>
+        </div>
 
         {isLoading ? (
           <div className="space-y-2.5">
@@ -346,12 +364,12 @@ export default function ManageInternsPage() {
           <div className="text-center py-20 bg-card border border-border/60 rounded-xl">
             <UserPlus className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <p className="text-foreground font-medium">
-              {searchQuery ? "Tidak ditemukan" : "Belum ada peserta magang"}
+              {searchQuery ? "Peserta tidak ditemukan" : "Belum ada akun peserta magang"}
             </p>
             <p className="text-muted-foreground text-sm mt-1">
               {searchQuery
-                ? "Coba ubah kata kunci pencarian."
-                : 'Klik "Tambah Intern" untuk memulai.'}
+                ? "Coba ubah kata kunci nama, email, atau divisi."
+                : 'Klik "Tambah Akun Intern" di kanan atas untuk mendaftarkan peserta baru.'}
             </p>
           </div>
         ) : (
@@ -373,14 +391,19 @@ export default function ManageInternsPage() {
                     {intern.name}
                   </span>
                   <Badge variant="outline">INTERN</Badge>
-                  {intern.department && (
+                  {intern.department ? (
                     <Badge variant="secondary">{intern.department}</Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-muted-foreground font-normal">
+                      Belum ada divisi
+                    </Badge>
                   )}
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-muted-foreground mt-0.5">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-muted-foreground mt-1">
                   <span>{intern.email}</span>
-                  <span className="hidden sm:inline text-muted-foreground/50">|</span>
+                  <span className="hidden sm:inline text-muted-foreground/50">•</span>
                   <span>
+                    Terdaftar{" "}
                     {format(new Date(intern.createdAt), "d MMM yyyy", {
                       locale: localeId,
                     })}
@@ -388,15 +411,16 @@ export default function ManageInternsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Button
                   id={`edit-intern-${intern.id}`}
-                  variant="secondary"
+                  variant="outline"
                   size="sm"
                   onClick={() => openEditForm(intern)}
+                  className="h-8 text-xs gap-1.5"
                 >
                   <Pencil className="w-3.5 h-3.5" />
-                  Edit
+                  Edit Akun
                 </Button>
 
                 {showDeleteConfirm === intern.id ? (

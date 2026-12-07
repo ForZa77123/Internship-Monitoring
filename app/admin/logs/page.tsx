@@ -110,7 +110,7 @@ export default function AdminUserLogsPage() {
   const pagination = data?.pagination;
 
   const filterButtons = [
-    { key: "ALL", label: "Semua Aktivitas" },
+    { key: "ALL", label: "Semua Aksi" },
     { key: "LOGIN", label: "Login" },
     { key: "LOGSHEET", label: "Input / Edit Logsheet" },
     { key: "VALIDATE_LOGSHEET", label: "Validasi Admin" },
@@ -126,14 +126,14 @@ export default function AdminUserLogsPage() {
           <div className="flex items-center gap-2 mb-1">
             <ScrollText className="w-4 h-4 text-primary" />
             <span className="text-[10px] text-primary uppercase tracking-widest font-semibold">
-              Audit Trail & User Log
+              Audit Trail Sistem
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-            Log Aktivitas Pengguna
+            Log Sistem
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Rekam jejak riwayat penggunaan sistem oleh Administrator dan Peserta Magang
+            Catatan audit otomatis atas aksi penggunaan aplikasi (login, kelola akun, validasi, dan ekspor) — terpisah dari logsheet tugas harian peserta.
           </p>
         </div>
 
@@ -160,7 +160,7 @@ export default function AdminUserLogsPage() {
         </div>
         <div className="rounded-xl p-4 border border-border bg-card">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Aktivitas Hari Ini</span>
+            <span className="text-xs font-medium text-muted-foreground">Aksi Sistem Hari Ini</span>
             <ClipboardList className="w-4 h-4 text-emerald-500" />
           </div>
           <p className="text-2xl font-bold text-foreground">{stats?.todayCount ?? 0}</p>
@@ -188,7 +188,7 @@ export default function AdminUserLogsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               id="search-user-logs"
-              placeholder="Cari nama pengguna, email, atau deskripsi aktivitas..."
+              placeholder="Cari nama pengguna, email, atau keterangan aksi sistem..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -257,7 +257,7 @@ export default function AdminUserLogsPage() {
         ) : logs.length === 0 ? (
           <div className="text-center py-16 px-4">
             <ScrollText className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <p className="text-foreground font-medium">Belum ada log aktivitas ditemukan</p>
+            <p className="text-foreground font-medium">Belum ada log sistem ditemukan</p>
             <p className="text-muted-foreground text-sm mt-1">
               Coba ubah filter kategori, tanggal, atau kata kunci pencarian.
             </p>
@@ -270,7 +270,7 @@ export default function AdminUserLogsPage() {
                   <TableHead className="w-[180px]">Waktu (WIB)</TableHead>
                   <TableHead className="w-[230px]">Nama Pengguna</TableHead>
                   <TableHead className="w-[160px]">Kategori Aksi</TableHead>
-                  <TableHead>Deskripsi Aktivitas</TableHead>
+                  <TableHead>Keterangan Aksi Sistem</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
