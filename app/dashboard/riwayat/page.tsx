@@ -7,20 +7,12 @@ import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import {
   History,
-  Clock,
   Calendar,
-  ScanFace,
   ChevronLeft,
   ChevronRight,
-  Activity,
-  Pause,
-  LogIn,
-  LogOut,
-  Eye,
   ArrowLeft,
   ListFilter,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -58,14 +50,35 @@ interface DailyResponse {
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
-function StatusBadge({ status }: { status: PresenceLog["status"] }) {
-  const map = {
-    ACTIVE: { variant: "active" as const, label: "Aktif" },
-    IDLE: { variant: "idle" as const, label: "Idle" },
-    AWAY: { variant: "away" as const, label: "Tidak di Tempat" },
-  };
-  const { variant, label } = map[status];
-  return <Badge variant={variant}>{label}</Badge>;
+const STATUS_META: Record<
+  PresenceLog["status"],
+  { label: string; dotClass: string; textClass: string }
+> = {
+  ACTIVE: {
+    label: "Aktif",
+    dotClass: "bg-emerald-500",
+    textClass: "text-emerald-600 dark:text-emerald-400",
+  },
+  IDLE: {
+    label: "Idle",
+    dotClass: "bg-amber-500",
+    textClass: "text-amber-600 dark:text-amber-400",
+  },
+  AWAY: {
+    label: "Tidak di tempat",
+    dotClass: "bg-rose-500",
+    textClass: "text-rose-600 dark:text-rose-400",
+  },
+};
+
+function StatusDotLabel({ status }: { status: PresenceLog["status"] }) {
+  const meta = STATUS_META[status];
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${meta.textClass}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
+      {meta.label}
+    </span>
+  );
 }
 
 export default function PresenceHistoryPage() {
@@ -113,80 +126,59 @@ export default function PresenceHistoryPage() {
   };
 
   return (
-    <div className="p-5 sm:p-8 max-w-4xl mx-auto">
+    <div className="p-6 sm:p-8 max-w-4xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <ScanFace className="w-4 h-4 text-primary" />
-            <span className="text-[10px] text-primary uppercase tracking-widest font-semibold">
-              Face Recognition
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+          <h1 className="text-2xl sm:text-[28px] font-medium text-foreground leading-tight">
             Riwayat Kehadiran Harian
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Rekap jam datang, jam keluar, durasi aktif, dan durasi idle dari deteksi kamera AI.
+            Ringkasan otomatis dari kamera face recognition yang menjadi acuan validasi logsheet Anda
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-secondary/70 p-1 rounded-lg self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-secondary/60 border border-border/60 p-1 rounded-lg self-start sm:self-auto">
           <Button
             variant={viewMode === "daily" ? "default" : "ghost"}
             size="sm"
-            className="h-8 text-xs"
+            className="h-7 px-2.5 text-xs"
             onClick={() => setViewMode("daily")}
           >
-            <Calendar className="w-3.5 h-3.5 mr-1.5" />
-            Rekap Harian
+            <Calendar className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+            Rekap harian
           </Button>
           <Button
             variant={viewMode === "raw" ? "default" : "ghost"}
             size="sm"
-            className="h-8 text-xs"
+            className="h-7 px-2.5 text-xs"
             onClick={() => {
               setViewMode("raw");
               setCurrentPage(1);
             }}
           >
-            <ListFilter className="w-3.5 h-3.5 mr-1.5" />
-            Log Mentah
+            <ListFilter className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+            Log mentah
           </Button>
-        </div>
-      </div>
-
-      <div className="flex items-start gap-3 p-4 mb-6 bg-primary/[0.04] border border-primary/15 rounded-xl">
-        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
-          <Clock className="w-4 h-4 text-primary" />
-        </div>
-        <div>
-          <p className="text-sm font-medium text-foreground">Transparansi Data Kehadiran</p>
-          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-            Ringkasan kehadiran di bawah ini dihitung otomatis dari kamera face recognition dan menjadi acuan supervisor saat memvalidasi logsheet aktivitas harian Anda.
-          </p>
         </div>
       </div>
 
       {viewMode === "daily" ? (
         <div className="space-y-4">
-          {/* Filter Rentang */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
-              Rentang Rekap:
-            </span>
+            <span className="text-xs text-muted-foreground">Rentang rekap</span>
             <div className="flex items-center gap-1.5">
               {(
                 [
-                  { key: "7", label: "7 Hari Terakhir" },
-                  { key: "30", label: "30 Hari Terakhir" },
-                  { key: "all", label: "Semua Riwayat" },
+                  { key: "7", label: "7 hari" },
+                  { key: "30", label: "30 hari" },
+                  { key: "all", label: "Semua" },
                 ] as const
               ).map((opt) => (
                 <Button
                   key={opt.key}
                   variant={daysRange === opt.key ? "default" : "outline"}
                   size="sm"
-                  className="h-8 text-xs"
+                  className="h-8 px-3 text-xs"
                   onClick={() => setDaysRange(opt.key)}
                 >
                   {opt.label}
@@ -195,84 +187,70 @@ export default function PresenceHistoryPage() {
             </div>
           </div>
 
-          {/* KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-xl p-3.5 border border-border bg-card">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-medium text-muted-foreground">Hari Hadir</span>
-                <Calendar className="w-3.5 h-3.5 text-primary" />
-              </div>
-              <p className="text-xl font-bold text-foreground">
-                {stats?.totalDays ?? 0}{" "}
-                <span className="text-xs font-normal text-muted-foreground">hari</span>
+            <div className="rounded-xl p-4 border border-border/60 bg-card">
+              <span className="text-xs text-muted-foreground block">Hari hadir</span>
+              <p className="text-2xl font-medium text-foreground tabular-nums mt-2 leading-none">
+                {stats?.totalDays ?? 0}
+                <span className="text-xs font-normal text-muted-foreground ml-1">hari</span>
               </p>
             </div>
-            <div className="rounded-xl p-3.5 border border-emerald-500/20 bg-emerald-500/[0.04]">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                  Total Aktif
-                </span>
-                <Activity className="w-3.5 h-3.5 text-emerald-500" />
-              </div>
-              <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="rounded-xl p-4 border border-border/60 bg-card">
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Total aktif
+              </span>
+              <p className="text-2xl font-medium text-foreground tabular-nums mt-2 leading-none">
                 {formatProductiveTime(stats?.totalActiveMinutes ?? 0)}
               </p>
             </div>
-            <div className="rounded-xl p-3.5 border border-amber-500/20 bg-amber-500/[0.04]">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                  Total Idle
-                </span>
-                <Pause className="w-3.5 h-3.5 text-amber-500" />
-              </div>
-              <p className="text-xl font-bold text-amber-700 dark:text-amber-300">
+            <div className="rounded-xl p-4 border border-border/60 bg-card">
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                Total idle
+              </span>
+              <p className="text-2xl font-medium text-foreground tabular-nums mt-2 leading-none">
                 {formatProductiveTime(stats?.totalIdleMinutes ?? 0)}
               </p>
             </div>
-            <div className="rounded-xl p-3.5 border border-border bg-card">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] font-medium text-muted-foreground">
-                  Rata-rata Aktif
-                </span>
-                <Clock className="w-3.5 h-3.5 text-blue-500" />
-              </div>
-              <p className="text-xl font-bold text-foreground">
+            <div className="rounded-xl p-4 border border-border/60 bg-card">
+              <span className="text-xs text-muted-foreground block">Rata-rata aktif</span>
+              <p className="text-2xl font-medium text-foreground tabular-nums mt-2 leading-none">
                 {formatProductiveTime(stats?.avgActiveMinutes ?? 0)}
-                <span className="text-xs font-normal text-muted-foreground"> /hari</span>
+                <span className="text-xs font-normal text-muted-foreground ml-1">/hari</span>
               </p>
             </div>
           </div>
 
-          {/* Tabel Rekap Harian */}
           {isLoadingDaily ? (
             <div className="space-y-2">
               {[...Array(5)].map((_, i) => (
                 <div
                   key={i}
-                  className="h-12 bg-card border border-border/60 rounded shimmer-line"
+                  className="h-12 bg-card border border-border/60 rounded-lg shimmer-line"
                 />
               ))}
             </div>
           ) : dailySummaries.length === 0 ? (
-            <div className="text-center py-20 bg-card border border-border/60 rounded-xl">
-              <History className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-              <p className="text-foreground font-medium">Belum ada riwayat kehadiran</p>
-              <p className="text-muted-foreground text-sm mt-1">
-                Belum ada data deteksi kamera AI pada rentang waktu yang dipilih.
+            <div className="text-center py-16 bg-card border border-border/60 rounded-xl">
+              <History className="w-8 h-8 text-muted-foreground mx-auto mb-3" strokeWidth={1.5} />
+              <p className="text-foreground text-sm font-medium">Belum ada riwayat kehadiran</p>
+              <p className="text-muted-foreground text-xs mt-1">
+                Belum ada data deteksi kamera AI pada rentang waktu yang dipilih
               </p>
             </div>
           ) : (
-            <div className="bg-card border border-border/60 rounded-xl overflow-hidden shadow-sm">
+            <div className="bg-card border border-border/60 rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Tanggal</TableHead>
-                      <TableHead>Jam Datang</TableHead>
-                      <TableHead>Jam Keluar</TableHead>
-                      <TableHead>Durasi Aktif</TableHead>
-                      <TableHead>Durasi Idle</TableHead>
-                      <TableHead>Total Hadir</TableHead>
+                      <TableHead>Datang</TableHead>
+                      <TableHead>Keluar</TableHead>
+                      <TableHead className="text-right">Aktif</TableHead>
+                      <TableHead className="text-right">Idle</TableHead>
+                      <TableHead className="text-right">Total hadir</TableHead>
                       <TableHead className="text-right">Rincian</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -280,48 +258,37 @@ export default function PresenceHistoryPage() {
                     {dailySummaries.map((day) => {
                       const dateObj = new Date(`${day.date}T00:00:00+07:00`);
                       return (
-                        <TableRow key={day.date}>
+                        <TableRow key={day.date} className="hover:bg-secondary/30">
                           <TableCell className="whitespace-nowrap">
                             <div className="font-medium text-sm text-foreground">
                               {format(dateObj, "d MMM yyyy", { locale: localeId })}
                             </div>
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               {format(dateObj, "EEEE", { locale: localeId })}
                             </div>
                           </TableCell>
-                          <TableCell className="font-mono text-sm whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1.5">
-                              <LogIn className="w-3.5 h-3.5 text-emerald-500" />
-                              {format(new Date(day.firstSeen), "HH:mm")}
-                            </span>
+                          <TableCell className="font-mono text-sm tabular-nums whitespace-nowrap">
+                            {format(new Date(day.firstSeen), "HH:mm")}
                           </TableCell>
-                          <TableCell className="font-mono text-sm whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1.5">
-                              <LogOut className="w-3.5 h-3.5 text-rose-500" />
-                              {format(new Date(day.lastSeen), "HH:mm")}
-                            </span>
+                          <TableCell className="font-mono text-sm tabular-nums whitespace-nowrap">
+                            {format(new Date(day.lastSeen), "HH:mm")}
                           </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-                              {formatProductiveTime(day.activeMinutes)}
-                            </span>
+                          <TableCell className="text-right font-mono text-sm tabular-nums whitespace-nowrap text-emerald-600 dark:text-emerald-400 font-medium">
+                            {formatProductiveTime(day.activeMinutes)}
                           </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300">
-                              {formatProductiveTime(day.idleMinutes)}
-                            </span>
+                          <TableCell className="text-right font-mono text-sm tabular-nums whitespace-nowrap text-amber-600 dark:text-amber-400">
+                            {formatProductiveTime(day.idleMinutes)}
                           </TableCell>
-                          <TableCell className="whitespace-nowrap font-semibold text-sm">
+                          <TableCell className="text-right font-mono text-sm font-medium tabular-nums whitespace-nowrap">
                             {formatProductiveTime(day.totalPresenceMinutes)}
                           </TableCell>
                           <TableCell className="text-right whitespace-nowrap">
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 px-2.5 text-xs gap-1"
+                              className="h-7 px-2.5 text-xs"
                               onClick={() => handleInspectDay(day.date)}
                             >
-                              <Eye className="w-3.5 h-3.5" />
                               Detail
                             </Button>
                           </TableCell>
@@ -341,58 +308,57 @@ export default function PresenceHistoryPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 text-xs gap-1"
+                className="h-8 text-xs gap-1.5"
                 onClick={() => setViewMode("daily")}
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Kembali ke Rekap
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Kembali ke rekap
               </Button>
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-muted-foreground" />
-                <input
-                  id="date-filter"
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => {
-                    setSelectedDate(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="bg-secondary border border-border/50 rounded-lg px-3 py-1 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              </div>
+              <input
+                id="date-filter"
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  setSelectedDate(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="h-8 bg-secondary border border-border/60 rounded-lg px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              />
             </div>
-            <span className="text-xs text-muted-foreground">
-              {pagination ? `${pagination.total} log deteksi mentah` : `${logs.length} log`}
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {pagination ? `${pagination.total} deteksi mentah` : `${logs.length} deteksi`}
             </span>
           </div>
 
           {rawDaySummary && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-lg p-3 border border-border bg-card">
-                <span className="text-[11px] text-muted-foreground block">Jam Datang</span>
-                <span className="font-mono text-sm font-bold text-foreground">
+              <div className="rounded-xl p-3.5 border border-border/60 bg-card">
+                <span className="text-xs text-muted-foreground block">Jam datang</span>
+                <span className="font-mono text-sm font-medium text-foreground tabular-nums mt-1 block">
                   {format(new Date(rawDaySummary.firstSeen), "HH:mm")} WIB
                 </span>
               </div>
-              <div className="rounded-lg p-3 border border-border bg-card">
-                <span className="text-[11px] text-muted-foreground block">Jam Keluar</span>
-                <span className="font-mono text-sm font-bold text-foreground">
+              <div className="rounded-xl p-3.5 border border-border/60 bg-card">
+                <span className="text-xs text-muted-foreground block">Jam keluar</span>
+                <span className="font-mono text-sm font-medium text-foreground tabular-nums mt-1 block">
                   {format(new Date(rawDaySummary.lastSeen), "HH:mm")} WIB
                 </span>
               </div>
-              <div className="rounded-lg p-3 border border-emerald-500/20 bg-emerald-500/[0.04]">
-                <span className="text-[11px] text-emerald-700 dark:text-emerald-300 block">
-                  Durasi Aktif
+              <div className="rounded-xl p-3.5 border border-border/60 bg-card">
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Durasi aktif
                 </span>
-                <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                <span className="font-mono text-sm font-medium text-foreground tabular-nums mt-1 block">
                   {formatProductiveTime(rawDaySummary.activeMinutes)}
                 </span>
               </div>
-              <div className="rounded-lg p-3 border border-amber-500/20 bg-amber-500/[0.04]">
-                <span className="text-[11px] text-amber-700 dark:text-amber-300 block">
-                  Durasi Idle
+              <div className="rounded-xl p-3.5 border border-border/60 bg-card">
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  Durasi idle
                 </span>
-                <span className="text-sm font-bold text-amber-700 dark:text-amber-300">
+                <span className="font-mono text-sm font-medium text-foreground tabular-nums mt-1 block">
                   {formatProductiveTime(rawDaySummary.idleMinutes)}
                 </span>
               </div>
@@ -404,15 +370,15 @@ export default function PresenceHistoryPage() {
               {[...Array(5)].map((_, i) => (
                 <div
                   key={i}
-                  className="h-12 bg-card border border-border/60 rounded shimmer-line"
+                  className="h-12 bg-card border border-border/60 rounded-lg shimmer-line"
                 />
               ))}
             </div>
           ) : logs.length === 0 ? (
-            <div className="text-center py-20 bg-card border border-border/60 rounded-xl">
-              <History className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-              <p className="text-foreground font-medium">Tidak ada data deteksi</p>
-              <p className="text-muted-foreground text-sm mt-1">
+            <div className="text-center py-16 bg-card border border-border/60 rounded-xl">
+              <History className="w-8 h-8 text-muted-foreground mx-auto mb-3" strokeWidth={1.5} />
+              <p className="text-foreground text-sm font-medium">Tidak ada data deteksi</p>
+              <p className="text-muted-foreground text-xs mt-1">
                 Belum ada data untuk{" "}
                 {format(new Date(selectedDate + "T00:00:00"), "d MMMM yyyy", {
                   locale: localeId,
@@ -424,21 +390,21 @@ export default function PresenceHistoryPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Waktu Deteksi (WIB)</TableHead>
-                    <TableHead>Status AI</TableHead>
+                    <TableHead>Waktu (WIB)</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead className="text-right">Tanggal</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {logs.map((log) => (
                     <TableRow key={log.id}>
-                      <TableCell className="font-mono text-sm">
+                      <TableCell className="font-mono text-sm tabular-nums">
                         {format(new Date(log.timestamp), "HH:mm:ss")}
                       </TableCell>
                       <TableCell>
-                        <StatusBadge status={log.status} />
+                        <StatusDotLabel status={log.status} />
                       </TableCell>
-                      <TableCell className="text-right text-xs text-muted-foreground">
+                      <TableCell className="text-right text-xs text-muted-foreground tabular-nums">
                         {format(new Date(log.timestamp), "d MMM yyyy", {
                           locale: localeId,
                         })}
@@ -449,31 +415,31 @@ export default function PresenceHistoryPage() {
               </Table>
 
               {pagination && pagination.totalPages > 1 && (
-                <div className="flex items-center justify-between p-4 border-t border-border/50 text-xs text-muted-foreground">
+                <div className="flex items-center justify-between p-4 border-t border-border/50 text-xs text-muted-foreground tabular-nums">
                   <span>
-                    Halaman <strong>{pagination.page}</strong> dari{" "}
-                    <strong>{pagination.totalPages}</strong> (Total {pagination.total} deteksi)
+                    Halaman <strong className="text-foreground font-medium">{pagination.page}</strong> dari{" "}
+                    <strong className="text-foreground font-medium">{pagination.totalPages}</strong> ({pagination.total} deteksi)
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 px-2.5"
+                      className="h-8 px-2.5 text-xs"
                       disabled={currentPage <= 1}
                       onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                     >
-                      <ChevronLeft className="w-3.5 h-3.5 mr-1" />
+                      <ChevronLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
                       Sebelumnya
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 px-2.5"
+                      className="h-8 px-2.5 text-xs"
                       disabled={currentPage >= pagination.totalPages}
                       onClick={() => setCurrentPage((p) => p + 1)}
                     >
                       Berikutnya
-                      <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                      <ChevronRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.5} />
                     </Button>
                   </div>
                 </div>

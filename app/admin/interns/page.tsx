@@ -12,16 +12,12 @@ import {
   CheckCircle2,
   XCircle,
   Search,
-  KeyRound,
   Eye,
   EyeOff,
-  UsersRound,
-  Info,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 
 interface Intern {
   id: string;
@@ -136,7 +132,7 @@ export default function ManageInternsPage() {
           return;
         }
 
-        setSuccessMessage("Data intern berhasil diperbarui!");
+        setSuccessMessage("Data akun peserta berhasil diperbarui");
       } else {
         const res = await fetch("/api/interns/manage", {
           method: "POST",
@@ -155,7 +151,7 @@ export default function ManageInternsPage() {
           return;
         }
 
-        setSuccessMessage("Akun intern baru berhasil dibuat!");
+        setSuccessMessage("Akun peserta baru berhasil dibuat");
       }
 
       setTimeout(() => setSuccessMessage(""), 3000);
@@ -176,7 +172,7 @@ export default function ManageInternsPage() {
       });
 
       if (res.ok) {
-        setSuccessMessage("Akun intern berhasil dihapus.");
+        setSuccessMessage("Akun peserta berhasil dihapus");
         setTimeout(() => setSuccessMessage(""), 3000);
         mutate();
       }
@@ -188,60 +184,51 @@ export default function ManageInternsPage() {
 
   return (
     <div className="p-6 sm:p-8 max-w-5xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <UsersRound className="w-4 h-4 text-primary" />
-            <span className="text-[10px] text-primary uppercase tracking-widest font-semibold">
-              Manajemen Akun
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-            Kelola Akun Peserta Magang
+          <h1 className="text-2xl sm:text-[28px] font-medium text-foreground leading-tight">
+            Kelola Akun Peserta
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Daftarkan akun login peserta magang, atur divisi, reset password, atau perbarui akun yang otomatis terbuat dari deteksi AI.
+            Daftar akun manual maupun yang otomatis dibuat saat wajah dikenali kamera AI
           </p>
         </div>
-        <Button id="open-create-intern-btn" onClick={openCreateForm} disabled={isFormOpen} className="self-start sm:self-auto">
-          <UserPlus className="w-4 h-4" />
-          Tambah Akun Intern
+        <Button
+          id="open-create-intern-btn"
+          onClick={openCreateForm}
+          disabled={isFormOpen}
+          className="self-start sm:self-auto h-9"
+        >
+          <UserPlus className="w-4 h-4" strokeWidth={1.5} />
+          Tambah akun intern
         </Button>
       </div>
 
-      {/* Panduan Singkat Pendaftaran Akun */}
-      <div className="flex items-start gap-3 p-4 mb-6 rounded-xl bg-primary/[0.04] border border-primary/15">
-        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-        <div className="text-xs text-muted-foreground leading-relaxed">
-          <strong className="text-foreground">Info Pendaftaran Akun:</strong> Akun peserta dapat dibuat secara <strong className="text-foreground">manual</strong> melalui tombol <em>Tambah Akun Intern</em>, atau <strong className="text-foreground">otomatis dibuat</strong> saat wajah peserta pertama kali dikenali oleh kamera AI. Gunakan tombol <strong className="text-foreground">Edit Akun</strong> untuk melengkapi divisi, email, atau mengganti password login peserta.
-        </div>
-      </div>
-
       {successMessage && (
-        <div className="flex items-center gap-2 p-3 mb-4 rounded border border-emerald-500/30 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 text-sm">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div className="flex items-center gap-2 p-3 mb-5 rounded-lg border border-emerald-500/30 bg-card text-emerald-600 dark:text-emerald-400 text-sm">
+          <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           {successMessage}
         </div>
       )}
 
       {isFormOpen && (
-        <Card className="mb-6">
+        <Card className="mb-6 border-border/60">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">
-              {editingIntern ? `Edit Akun Intern — ${editingIntern.name}` : "Tambah Akun Intern Baru"}
+            <CardTitle className="text-base font-medium">
+              {editingIntern ? `Edit akun — ${editingIntern.name}` : "Tambah akun intern baru"}
             </CardTitle>
             <CardDescription>
               {editingIntern
                 ? "Perbarui nama, email login, divisi, atau atur password baru untuk peserta ini."
-                : "Daftarkan akun login baru agar peserta dapat mengisi logsheet harian di Portal Magang."}
+                : "Daftarkan akun login agar peserta dapat mengisi logsheet harian di Portal Magang."}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="intern-name" className="text-xs font-semibold text-foreground">
-                    Nama Lengkap <span className="text-destructive">*</span>
+                  <label htmlFor="intern-name" className="text-xs font-medium text-foreground">
+                    Nama lengkap <span className="text-destructive">*</span>
                   </label>
                   <Input
                     id="intern-name"
@@ -253,13 +240,13 @@ export default function ManageInternsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="intern-email" className="text-xs font-semibold text-foreground">
+                  <label htmlFor="intern-email" className="text-xs font-medium text-foreground">
                     Email <span className="text-destructive">*</span>
                   </label>
                   <Input
                     id="intern-email"
                     type="email"
-                    placeholder="contoh@intern.com"
+                    placeholder="nama@email.com"
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
                     required
@@ -269,22 +256,21 @@ export default function ManageInternsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="intern-department" className="text-xs font-semibold text-foreground">
-                    Divisi / Bagian (opsional)
+                  <label htmlFor="intern-department" className="text-xs font-medium text-foreground">
+                    Divisi / bagian <span className="text-muted-foreground font-normal">(opsional)</span>
                   </label>
                   <Input
                     id="intern-department"
-                    placeholder="UI/UX, Front End, Back End, Data Analyst, AI..."
+                    placeholder="UI/UX, Front End, Back End, Data, AI"
                     value={formDepartment}
                     onChange={(e) => setFormDepartment(e.target.value)}
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="intern-password" className="text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                    <KeyRound className="w-3 h-3" />
-                    {editingIntern ? "Password Baru (opsional)" : "Password"}
-                    {!editingIntern && <span className="text-destructive">*</span>}
+                  <label htmlFor="intern-password" className="text-xs font-medium text-foreground block">
+                    {editingIntern ? "Password baru (opsional)" : "Password"}
+                    {!editingIntern && <span className="text-destructive"> *</span>}
                   </label>
                   <div className="relative">
                     <Input
@@ -300,7 +286,11 @@ export default function ManageInternsPage() {
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" strokeWidth={1.5} />
+                      ) : (
+                        <Eye className="w-4 h-4" strokeWidth={1.5} />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -308,25 +298,25 @@ export default function ManageInternsPage() {
 
               {formError && (
                 <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
-                  <XCircle className="w-4 h-4 shrink-0" />
+                  <XCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   {formError}
                 </div>
               )}
 
-              <div className="flex gap-2.5 pt-1">
+              <div className="flex gap-2 pt-1">
                 <Button type="button" variant="secondary" onClick={resetForm} disabled={isSubmitting}>
                   Batal
                 </Button>
                 <Button id="submit-intern-btn" type="submit" disabled={isSubmitting}>
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Menyimpan...
+                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
+                      Menyimpan
                     </>
                   ) : editingIntern ? (
-                    "Simpan Perubahan"
+                    "Simpan perubahan"
                   ) : (
-                    "Buat Akun"
+                    "Buat akun"
                   )}
                 </Button>
               </div>
@@ -335,131 +325,136 @@ export default function ManageInternsPage() {
         </Card>
       )}
 
-      <div className="relative mb-5">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          id="search-interns"
-          placeholder="Cari nama, email, atau divisi peserta..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-9"
-        />
-      </div>
-
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Daftar Akun Peserta ({filteredInterns.length}
-            {searchQuery ? ` dari ${interns.length}` : ""})
-          </h2>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="relative flex-1 max-w-sm">
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"
+            strokeWidth={1.5}
+          />
+          <Input
+            id="search-interns"
+            placeholder="Cari nama, email, atau divisi"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 h-9"
+          />
         </div>
 
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {filteredInterns.length}
+          {searchQuery ? ` dari ${interns.length}` : ""} peserta terdaftar
+        </span>
+      </div>
+
+      <div className="bg-card border border-border/60 rounded-xl overflow-hidden">
         {isLoading ? (
-          <div className="space-y-2.5">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-16 bg-card border border-border/60 rounded-xl shimmer-line" />
+          <div className="p-4 space-y-2.5">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-14 bg-secondary/40 rounded-lg shimmer-line" />
             ))}
           </div>
         ) : filteredInterns.length === 0 ? (
-          <div className="text-center py-20 bg-card border border-border/60 rounded-xl">
-            <UserPlus className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <p className="text-foreground font-medium">
+          <div className="text-center py-16 px-4">
+            <UserPlus
+              className="w-8 h-8 text-muted-foreground mx-auto mb-3"
+              strokeWidth={1.5}
+            />
+            <p className="text-foreground text-sm font-medium">
               {searchQuery ? "Peserta tidak ditemukan" : "Belum ada akun peserta magang"}
             </p>
-            <p className="text-muted-foreground text-sm mt-1">
+            <p className="text-muted-foreground text-xs mt-1">
               {searchQuery
-                ? "Coba ubah kata kunci nama, email, atau divisi."
-                : 'Klik "Tambah Akun Intern" di kanan atas untuk mendaftarkan peserta baru.'}
+                ? "Coba ubah kata kunci pencarian"
+                : "Klik Tambah akun intern di kanan atas untuk mendaftarkan peserta"}
             </p>
           </div>
         ) : (
-          filteredInterns.map((intern, i) => (
-            <div
-              key={intern.id}
-              className="bg-card border border-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 group hover:border-primary/40 transition-all animate-fade-up shadow-sm"
-              style={{ animationDelay: `${i * 40}ms` }}
-            >
-              <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 shrink-0">
-                <span className="text-xs font-bold text-primary">
-                  {intern.name.charAt(0).toUpperCase()}
-                </span>
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-foreground text-sm truncate">
-                    {intern.name}
+          <div className="divide-y divide-border/50">
+            {filteredInterns.map((intern) => (
+              <div
+                key={intern.id}
+                className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 hover:bg-secondary/30 transition-colors"
+              >
+                <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-secondary border border-border/60 shrink-0">
+                  <span className="text-sm font-medium text-foreground">
+                    {intern.name.charAt(0).toUpperCase()}
                   </span>
-                  <Badge variant="outline">INTERN</Badge>
-                  {intern.department ? (
-                    <Badge variant="secondary">{intern.department}</Badge>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium text-foreground text-sm truncate">
+                      {intern.name}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      · {intern.department ?? "Belum ada divisi"}
+                    </span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 text-xs text-muted-foreground mt-0.5 tabular-nums">
+                    <span className="truncate">{intern.email}</span>
+                    <span className="hidden sm:inline text-border">·</span>
+                    <span>
+                      Terdaftar{" "}
+                      {format(new Date(intern.createdAt), "d MMM yyyy", {
+                        locale: localeId,
+                      })}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    id={`edit-intern-${intern.id}`}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEditForm(intern)}
+                    className="h-8 text-xs gap-1.5"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+                    Edit akun
+                  </Button>
+
+                  {showDeleteConfirm === intern.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        id={`confirm-delete-${intern.id}`}
+                        variant="danger"
+                        size="sm"
+                        className="h-8 text-xs"
+                        disabled={deletingId === intern.id}
+                        onClick={() => handleDelete(intern.id)}
+                      >
+                        {deletingId === intern.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+                        ) : (
+                          "Ya, hapus"
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs"
+                        onClick={() => setShowDeleteConfirm(null)}
+                      >
+                        Batal
+                      </Button>
+                    </div>
                   ) : (
-                    <Badge variant="outline" className="text-muted-foreground font-normal">
-                      Belum ada divisi
-                    </Badge>
+                    <Button
+                      id={`delete-intern-${intern.id}`}
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-xs gap-1.5 text-muted-foreground hover:text-destructive"
+                      onClick={() => setShowDeleteConfirm(intern.id)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      Hapus
+                    </Button>
                   )}
                 </div>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-muted-foreground mt-1">
-                  <span>{intern.email}</span>
-                  <span className="hidden sm:inline text-muted-foreground/50">•</span>
-                  <span>
-                    Terdaftar{" "}
-                    {format(new Date(intern.createdAt), "d MMM yyyy", {
-                      locale: localeId,
-                    })}
-                  </span>
-                </div>
               </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Button
-                  id={`edit-intern-${intern.id}`}
-                  variant="outline"
-                  size="sm"
-                  onClick={() => openEditForm(intern)}
-                  className="h-8 text-xs gap-1.5"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit Akun
-                </Button>
-
-                {showDeleteConfirm === intern.id ? (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      id={`confirm-delete-${intern.id}`}
-                      variant="danger"
-                      size="sm"
-                      disabled={deletingId === intern.id}
-                      onClick={() => handleDelete(intern.id)}
-                    >
-                      {deletingId === intern.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        "Ya, Hapus"
-                      )}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setShowDeleteConfirm(null)}
-                    >
-                      Batal
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    id={`delete-intern-${intern.id}`}
-                    variant="danger"
-                    size="sm"
-                    onClick={() => setShowDeleteConfirm(intern.id)}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Hapus
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))
+            ))}
+          </div>
         )}
       </div>
     </div>

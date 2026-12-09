@@ -5,19 +5,13 @@ import useSWR from "swr";
 import { format, differenceInMinutes } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import {
-  AlertTriangle,
   CheckCircle2,
   XCircle,
-  Clock,
-  FileText,
   ChevronDown,
   ChevronUp,
   ChevronLeft,
   ChevronRight,
-  Scale,
-  Info,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatProductiveTime, calculateDiscrepancy } from "@/lib/utils";
 
@@ -78,6 +72,31 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
       ? Math.min(100, Math.round((discrepancy.activePresenceMinutes / activityMinutes) * 100))
       : 0;
 
+  const statusMeta =
+    localStatus === "APPROVED"
+      ? {
+          label: "Disetujui",
+          dotClass: "bg-emerald-500",
+          textClass: "text-emerald-600 dark:text-emerald-400",
+        }
+      : localStatus === "REJECTED"
+      ? {
+          label: "Ditolak",
+          dotClass: "bg-rose-500",
+          textClass: "text-rose-600 dark:text-rose-400",
+        }
+      : hasFlaggedDiscrepancy
+      ? {
+          label: "Perlu cek ulang",
+          dotClass: "bg-amber-500",
+          textClass: "text-amber-600 dark:text-amber-400",
+        }
+      : {
+          label: "Menunggu",
+          dotClass: "bg-muted-foreground/50",
+          textClass: "text-muted-foreground",
+        };
+
   const handleValidate = async (action: "APPROVED" | "REJECTED") => {
     setIsLoading(true);
     try {
@@ -98,161 +117,150 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
   };
 
   return (
-    <div
-      className={`border rounded-xl overflow-hidden transition-all ${
-        hasFlaggedDiscrepancy && !localStatus
-          ? "border-orange-500/30 bg-orange-500/[0.03]"
-          : localStatus === "APPROVED"
-          ? "border-emerald-500/25 bg-emerald-500/[0.03]"
-          : localStatus === "REJECTED"
-          ? "border-red-500/25 bg-red-500/[0.03]"
-          : "border-border/60 bg-card"
-      }`}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4">
-        <div className="flex items-start gap-3 flex-1 min-w-0">
-          <div className="shrink-0 mt-0.5">
-            {localStatus === "APPROVED" ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-            ) : localStatus === "REJECTED" ? (
-              <XCircle className="w-5 h-5 text-red-500" />
-            ) : hasFlaggedDiscrepancy ? (
-              <AlertTriangle className="w-5 h-5 text-orange-500" />
-            ) : (
-              <FileText className="w-5 h-5 text-muted-foreground" />
+    <div className="border border-border/60 rounded-xl bg-card overflow-hidden transition-colors hover:border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-medium text-sm text-foreground">
+              {log.user.name}
+            </span>
+            {log.user.department && (
+              <span className="text-xs text-muted-foreground">
+                · {log.user.department}
+              </span>
             )}
+            <span className="text-border">·</span>
+            <span className="text-sm text-foreground truncate">
+              {log.taskTitle}
+            </span>
           </div>
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-sm text-foreground">
-                {log.user.name}
+          <div className="flex items-center flex-wrap gap-x-4 gap-y-1 mt-1.5 text-xs text-muted-foreground tabular-nums">
+            <span>
+              {format(new Date(log.startTime), "d MMM yyyy, HH:mm", { locale: localeId })}–
+              {format(new Date(log.endTime), "HH:mm", { locale: localeId })} WIB
+            </span>
+            <span>
+              Klaim{" "}
+              <span className="text-foreground font-medium">
+                {formatProductiveTime(activityMinutes)}
               </span>
-              {log.user.department && (
-                <Badge variant="outline" className="text-[10px] py-0">
-                  {log.user.department}
-                </Badge>
-              )}
-              <span className="text-muted-foreground/50 text-xs">•</span>
-              <span className="text-sm font-medium text-foreground truncate">
-                {log.taskTitle}
+            </span>
+            <span>
+              Aktif AI{" "}
+              <span
+                className={`font-medium ${
+                  hasFlaggedDiscrepancy
+                    ? "text-amber-600 dark:text-amber-400"
+                    : "text-emerald-600 dark:text-emerald-400"
+                }`}
+              >
+                {formatProductiveTime(discrepancy.activePresenceMinutes)} ({matchPercentage}%)
               </span>
-              {hasFlaggedDiscrepancy && !localStatus && (
-                <Badge variant="flagged">Perlu Cek Ulang</Badge>
-              )}
-            </div>
-            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {format(new Date(log.startTime), "d MMM yyyy, HH:mm", { locale: localeId })} –{" "}
-                {format(new Date(log.endTime), "HH:mm", { locale: localeId })} WIB
-              </span>
-              <span>
-                Klaim peserta:{" "}
-                <strong className="text-foreground">{formatProductiveTime(activityMinutes)}</strong>
-              </span>
-              {discrepancy && (
-                <span>
-                  Deteksi AI:{" "}
-                  <strong
-                    className={
-                      hasFlaggedDiscrepancy
-                        ? "text-orange-500 dark:text-orange-400"
-                        : "text-emerald-600 dark:text-emerald-400"
-                    }
-                  >
-                    {formatProductiveTime(discrepancy.activePresenceMinutes)} aktif ({matchPercentage}%)
-                  </strong>
-                </span>
-              )}
-            </div>
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 shrink-0">
-          {localStatus ? (
-            <Badge variant={localStatus === "APPROVED" ? "approved" : "rejected"}>
-              {localStatus === "APPROVED" ? "Disetujui" : "Ditolak"}
-            </Badge>
-          ) : (
-            <Badge variant="outline">Menunggu Validasi</Badge>
-          )}
+        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+          <span
+            className={`inline-flex items-center gap-1.5 text-xs font-medium ${statusMeta.textClass}`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+            {statusMeta.label}
+          </span>
+
           <Button
             id={`expand-row-${log.id}`}
             variant={localStatus ? "outline" : "default"}
             size="sm"
             onClick={() => setExpanded(!expanded)}
-            className="h-8 text-xs gap-1.5"
+            className="h-8 px-3 text-xs gap-1.5"
           >
-            {localStatus ? "Detail" : expanded ? "Tutup" : "Tinjau & Validasi"}
-            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {localStatus ? "Detail" : expanded ? "Tutup" : "Tinjau & validasi"}
+            {expanded ? (
+              <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
+            )}
           </Button>
         </div>
       </div>
 
       {expanded && (
         <div className="border-t border-border/50 p-4 space-y-4 bg-secondary/20">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="rounded-lg border border-border/50 bg-card p-4">
-              <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                Laporan Peserta (Logsheet)
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-lg border border-border/60 bg-card p-4 space-y-3">
+              <h4 className="text-xs font-medium text-muted-foreground">
+                Laporan peserta (logsheet)
               </h4>
               <div className="space-y-2.5">
                 <div>
-                  <span className="text-[11px] text-muted-foreground block">Judul Tugas</span>
-                  <p className="text-sm font-medium text-foreground">{log.taskTitle}</p>
+                  <span className="text-xs text-muted-foreground block">Judul tugas</span>
+                  <p className="text-sm font-medium text-foreground mt-0.5">{log.taskTitle}</p>
                 </div>
                 <div>
-                  <span className="text-[11px] text-muted-foreground block">Deskripsi Pekerjaan</span>
-                  <p className="text-sm text-foreground whitespace-pre-line">{log.description}</p>
+                  <span className="text-xs text-muted-foreground block">Deskripsi pekerjaan</span>
+                  <p className="text-sm text-foreground/90 whitespace-pre-line mt-0.5 leading-relaxed">
+                    {log.description}
+                  </p>
                 </div>
                 <div>
-                  <span className="text-[11px] text-muted-foreground block">Durasi yang Dilaporkan</span>
-                  <p className="text-sm font-bold text-foreground">{formatProductiveTime(activityMinutes)}</p>
+                  <span className="text-xs text-muted-foreground block">Durasi dilaporkan</span>
+                  <p className="text-sm font-medium text-foreground tabular-nums mt-0.5">
+                    {formatProductiveTime(activityMinutes)}
+                  </p>
                 </div>
               </div>
             </div>
 
-            <div className={`rounded-lg border p-4 ${hasFlaggedDiscrepancy ? "border-orange-500/25 bg-orange-500/[0.04]" : "border-emerald-500/25 bg-emerald-500/[0.04]"}`}>
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  Catatan Kamera AI (Kehadiran Aktif)
+            <div className="rounded-lg border border-border/60 bg-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-medium text-muted-foreground">
+                  Catatan kamera AI
                 </h4>
-                <Badge variant={hasFlaggedDiscrepancy ? "flagged" : "active"} className="text-[10px]">
+                <span
+                  className={`text-xs font-medium tabular-nums ${
+                    hasFlaggedDiscrepancy
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-emerald-600 dark:text-emerald-400"
+                  }`}
+                >
                   Kesesuaian {matchPercentage}%
-                </Badge>
+                </span>
               </div>
-              {discrepancy ? (
-                <div className="space-y-2.5">
-                  <div>
-                    <span className="text-[11px] text-muted-foreground block">Durasi Aktif Terdeteksi Kamera</span>
-                    <p className={`text-sm font-bold ${hasFlaggedDiscrepancy ? "text-orange-500 dark:text-orange-400" : "text-emerald-600 dark:text-emerald-400"}`}>
-                      {formatProductiveTime(discrepancy.activePresenceMinutes)}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-muted-foreground block">Selisih terhadap Klaim Peserta</span>
-                    <p className={`text-sm font-bold ${hasFlaggedDiscrepancy ? "text-orange-500 dark:text-orange-400" : "text-foreground"}`}>
-                      {discrepancy.discrepancyMinutes > 0
-                        ? `Klaim lebih panjang ${formatProductiveTime(discrepancy.discrepancyMinutes)}`
-                        : "Sesuai dengan durasi aktif AI"}
-                    </p>
-                  </div>
-                  {hasFlaggedDiscrepancy && (
-                    <div className="mt-2 p-2.5 rounded-lg bg-orange-500/10 border border-orange-500/20">
-                      <p className="text-xs text-orange-600 dark:text-orange-400 leading-relaxed">
-                        Durasi aktif di kamera AI kurang dari 50% klaim peserta (
-                        <strong>{formatProductiveTime(discrepancy.activePresenceMinutes)}</strong> dari{" "}
-                        <strong>{formatProductiveTime(activityMinutes)}</strong>). Periksa kembali sebelum menyetujui.
-                      </p>
-                    </div>
-                  )}
+              <div className="space-y-2.5">
+                <div>
+                  <span className="text-xs text-muted-foreground block">
+                    Durasi aktif terdeteksi kamera
+                  </span>
+                  <p
+                    className={`text-sm font-medium tabular-nums mt-0.5 ${
+                      hasFlaggedDiscrepancy
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    {formatProductiveTime(discrepancy.activePresenceMinutes)}
+                  </p>
                 </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Tidak ada data deteksi kamera AI pada rentang waktu ini.
-                </p>
-              )}
+                <div>
+                  <span className="text-xs text-muted-foreground block">
+                    Selisih terhadap klaim peserta
+                  </span>
+                  <p className="text-sm font-medium text-foreground tabular-nums mt-0.5">
+                    {discrepancy.discrepancyMinutes > 0
+                      ? `Klaim lebih panjang ${formatProductiveTime(discrepancy.discrepancyMinutes)}`
+                      : "Sesuai dengan durasi aktif AI"}
+                  </p>
+                </div>
+                {hasFlaggedDiscrepancy && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 pt-2 border-t border-border/50 leading-relaxed">
+                    Durasi aktif di kamera AI di bawah 50% klaim peserta (
+                    {formatProductiveTime(discrepancy.activePresenceMinutes)} dari{" "}
+                    {formatProductiveTime(activityMinutes)}). Periksa kembali sebelum menyetujui.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
@@ -260,18 +268,21 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
             <>
               <div>
                 <label className="text-xs font-medium text-foreground block mb-1.5">
-                  Catatan Supervisor / Admin <span className="text-muted-foreground font-normal">(opsional, wajib diisi bila meminta revisi)</span>
+                  Catatan supervisor{" "}
+                  <span className="text-muted-foreground font-normal">
+                    (opsional, dianjurkan jika menolak)
+                  </span>
                 </label>
                 <textarea
                   id={`validation-note-${log.id}`}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Contoh: Mohon sesuaikan jam pengerjaan atau lengkapi rincian tugas yang dikerjakan..."
-                  className="w-full h-20 px-3 py-2 text-sm bg-card border border-border/50 rounded-lg text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
+                  placeholder="Tulis catatan atau bagian yang perlu direvisi peserta"
+                  className="w-full h-20 px-3 py-2 text-sm bg-card border border-border/60 rounded-lg text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                 />
               </div>
 
-              <div className="flex flex-wrap gap-2.5 justify-end">
+              <div className="flex flex-wrap gap-2 justify-end">
                 <Button
                   id={`reject-btn-${log.id}`}
                   variant="danger"
@@ -279,8 +290,8 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
                   disabled={isLoading}
                   onClick={() => handleValidate("REJECTED")}
                 >
-                  <XCircle className="w-4 h-4" />
-                  Tolak (Minta Revisi)
+                  <XCircle className="w-4 h-4" strokeWidth={1.5} />
+                  Tolak (minta revisi)
                 </Button>
                 <Button
                   id={`approve-btn-${log.id}`}
@@ -289,17 +300,17 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
                   disabled={isLoading}
                   onClick={() => handleValidate("APPROVED")}
                 >
-                  <CheckCircle2 className="w-4 h-4" />
-                  Setujui Logsheet
+                  <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
+                  Setujui logsheet
                 </Button>
               </div>
             </>
           ) : (
-            <div className="rounded-lg border border-border/50 bg-card p-3.5 text-xs text-muted-foreground">
-              <span className="font-semibold text-foreground block mb-1">
-                Catatan Validasi:
+            <div className="rounded-lg border border-border/60 bg-card p-3.5 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground block mb-1">
+                Catatan validasi
               </span>
-              {log.validationNote ? log.validationNote : "Tidak ada catatan tambahan dari supervisor."}
+              {log.validationNote ? log.validationNote : "Tidak ada catatan tambahan."}
             </div>
           )}
         </div>
@@ -337,81 +348,51 @@ export default function ValidationPage() {
   };
 
   return (
-    <div className="p-5 sm:p-8 max-w-5xl mx-auto">
+    <div className="p-6 sm:p-8 max-w-5xl mx-auto">
       <div className="mb-6">
-        <div className="flex items-center gap-2 mb-1">
-          <Scale className="w-4 h-4 text-primary" />
-          <span className="text-[10px] text-primary uppercase tracking-widest font-semibold">
-            Pemeriksaan Logsheet
-          </span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-          Validasi Logsheet Peserta
+        <h1 className="text-2xl sm:text-[28px] font-medium text-foreground leading-tight">
+          Validasi Logsheet
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Periksa laporan pekerjaan harian peserta magang, bandingkan dengan durasi aktif hasil deteksi kamera AI, lalu pilih Setujui atau Tolak.
+          Bandingkan laporan kerja harian peserta dengan durasi aktif kamera AI, lalu pilih setujui atau tolak
         </p>
       </div>
 
-      {/* Panduan Singkat untuk Pengguna Baru */}
-      <div className="flex items-start gap-3 p-4 mb-6 rounded-xl bg-primary/[0.04] border border-primary/15">
-        <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-        <div className="text-xs text-muted-foreground leading-relaxed space-y-1">
-          <p className="font-semibold text-foreground">Cara Melakukan Validasi:</p>
-          <p>
-            Klik tombol <strong className="text-foreground">Tinjau &amp; Validasi</strong> pada laporan yang berstatus <em>Menunggu Validasi</em> untuk melihat rincian tugas dan perbandingannya dengan durasi aktif kamera AI, lalu klik <strong className="text-foreground">Setujui Logsheet</strong> atau <strong className="text-foreground">Tolak (Minta Revisi)</strong>.
-          </p>
+      {/* Filter & Status Legend dalam satu baris tenang */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-6 border-b border-border/50">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { key: "pending", label: "Menunggu validasi" },
+              { key: "approved", label: "Disetujui" },
+              { key: "rejected", label: "Ditolak" },
+              { key: "all", label: "Semua" },
+            ] as const
+          ).map((tab) => (
+            <Button
+              key={tab.key}
+              variant={filterTab === tab.key ? "default" : "outline"}
+              size="sm"
+              className="h-8 text-xs"
+              onClick={() => handleTabChange(tab.key)}
+            >
+              {tab.label}
+            </Button>
+          ))}
         </div>
-      </div>
 
-      <div className="flex flex-wrap gap-2 mb-4">
-        <Button
-          variant={filterTab === "pending" ? "default" : "outline"}
-          size="sm"
-          onClick={() => handleTabChange("pending")}
-        >
-          Menunggu Validasi
-        </Button>
-        <Button
-          variant={filterTab === "approved" ? "default" : "outline"}
-          size="sm"
-          onClick={() => handleTabChange("approved")}
-        >
-          Sudah Disetujui
-        </Button>
-        <Button
-          variant={filterTab === "rejected" ? "default" : "outline"}
-          size="sm"
-          onClick={() => handleTabChange("rejected")}
-        >
-          Ditolak / Revisi
-        </Button>
-        <Button
-          variant={filterTab === "all" ? "default" : "outline"}
-          size="sm"
-          onClick={() => handleTabChange("all")}
-        >
-          Semua Laporan
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap gap-x-5 gap-y-2 mb-6 p-3.5 bg-card border border-border/60 rounded-xl">
-        <div className="flex items-center gap-2 text-xs">
-          <AlertTriangle className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-          <span className="text-muted-foreground">
-            <strong className="text-foreground">Perlu Cek Ulang:</strong> Durasi aktif AI &lt; 50% klaim jam kerja
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            Perlu cek ulang (&lt;50% aktif AI)
           </span>
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-          <span className="text-muted-foreground">
-            <strong className="text-foreground">Disetujui:</strong> Laporan sesuai &amp; terverifikasi
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Disetujui
           </span>
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <XCircle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-          <span className="text-muted-foreground">
-            <strong className="text-foreground">Ditolak:</strong> Dikembalikan ke peserta untuk direvisi
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+            Ditolak
           </span>
         </div>
       </div>
@@ -425,8 +406,8 @@ export default function ValidationPage() {
       )}
 
       {error && !isLoading && (
-        <div className="text-center py-16 text-muted-foreground">
-          Gagal memuat data. Coba refresh halaman.
+        <div className="text-center py-16 text-muted-foreground text-sm">
+          Gagal memuat data. Coba muat ulang halaman.
         </div>
       )}
 
@@ -434,13 +415,16 @@ export default function ValidationPage() {
         <div className="space-y-6">
           <section>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
-                Daftar Logsheet {pagination ? `(${pagination.total})` : `(${logs.length})`}
+              <h2 className="text-sm font-medium text-foreground">
+                Daftar logsheet
               </h2>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {pagination ? `${pagination.total} laporan` : `${logs.length} laporan`}
+              </span>
             </div>
             {logs.length === 0 ? (
               <div className="text-center py-12 bg-card border border-border/60 rounded-xl text-muted-foreground text-sm">
-                Tidak ada logsheet pada kategori ini.
+                Tidak ada logsheet pada kategori ini
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -452,31 +436,31 @@ export default function ValidationPage() {
           </section>
 
           {pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t border-border/50 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between pt-4 border-t border-border/50 text-xs text-muted-foreground tabular-nums">
               <span>
-                Halaman <strong>{pagination.page}</strong> dari{" "}
-                <strong>{pagination.totalPages}</strong> (Total {pagination.total} data)
+                Halaman <strong className="text-foreground font-medium">{pagination.page}</strong> dari{" "}
+                <strong className="text-foreground font-medium">{pagination.totalPages}</strong> ({pagination.total} data)
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 px-2.5"
+                  className="h-8 px-2.5 text-xs"
                   disabled={currentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                 >
-                  <ChevronLeft className="w-3.5 h-3.5 mr-1" />
+                  <ChevronLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
                   Sebelumnya
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 px-2.5"
+                  className="h-8 px-2.5 text-xs"
                   disabled={currentPage >= pagination.totalPages}
                   onClick={() => setCurrentPage((p) => p + 1)}
                 >
                   Berikutnya
-                  <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                  <ChevronRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.5} />
                 </Button>
               </div>
             </div>

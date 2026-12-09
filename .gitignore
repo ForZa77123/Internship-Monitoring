@@ -34,3 +34,6 @@ yarn-error.log*
 dev_error.log
 dev_output.log
 tsconfig.tsbuildinfo
+
+# Local AI agent skills
+.agents/
