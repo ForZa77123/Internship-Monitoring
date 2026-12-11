@@ -11,6 +11,7 @@ import {
   GraduationCap,
   Settings,
   Download,
+  CalendarOff,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -31,6 +32,12 @@ const navItems = [
     label: "Riwayat Kehadiran",
     icon: History,
     id: "nav-intern-history",
+  },
+  {
+    href: "/dashboard/izin",
+    label: "Izin Absensi",
+    icon: CalendarOff,
+    id: "nav-intern-leave",
   },
   {
     href: "/dashboard/export",

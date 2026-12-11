@@ -14,6 +14,7 @@ import {
   History,
   ScrollText,
   Images,
+  CalendarOff,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -36,6 +37,13 @@ const navItems = [
     description: "Periksa laporan tugas intern",
     icon: CheckSquare,
     id: "nav-admin-validation",
+  },
+  {
+    href: "/admin/izin",
+    label: "Izin Absensi",
+    description: "Daftar & persetujuan izin",
+    icon: CalendarOff,
+    id: "nav-admin-leave",
   },
   {
     href: "/admin/interns",

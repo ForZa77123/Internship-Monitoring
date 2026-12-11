@@ -29,6 +29,19 @@ enum ValidationStatus {
   REJECTED
 }
 
+enum LeaveType {
+  SICK
+  CAMPUS
+  PERSONAL
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RECORDED
+}
+
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 model User {
@@ -42,6 +55,8 @@ model User {
   activityLogs  ActivityLog[]
   validatedLogs ActivityLog[] @relation("ValidatedActivities")
   userLogs      UserLog[]
+  leaveRequests LeaveRequest[] @relation("InternLeaves")
+  reviewedLeaves LeaveRequest[] @relation("ReviewedLeaves")
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -92,4 +107,24 @@ model ActivityLog {
 
   @@index([userId])
   @@map("activity_logs")
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation("InternLeaves", fields: [userId], references: [id], onDelete: Cascade)
+  type         LeaveType
+  startDate    DateTime
+  endDate      DateTime
+  reason       String      @db.Text
+  status       LeaveStatus @default(PENDING)
+  reviewNote   String?     @db.Text
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewedBy   User?       @relation("ReviewedLeaves", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("leave_requests")
 }

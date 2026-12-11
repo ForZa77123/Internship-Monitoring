@@ -8,7 +8,9 @@ export type UserLogAction =
   | "VALIDATE_LOGSHEET"
   | "UPDATE_PROFILE"
   | "MANAGE_INTERN"
-  | "EXPORT_REPORT";
+  | "EXPORT_REPORT"
+  | "CREATE_LEAVE_REQUEST"
+  | "REVIEW_LEAVE_REQUEST";
 
 export async function recordUserLog(params: {
   userId: string;
