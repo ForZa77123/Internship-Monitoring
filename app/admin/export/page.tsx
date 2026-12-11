@@ -233,7 +233,7 @@ export default function ExportPage() {
                 Unduh Laporan: <span className="font-semibold text-primary">{reportTypeLabel(reportType)}</span>
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Format CSV — kompatibel dengan Microsoft Excel, Google Sheets
+                Format Excel (.xlsx) — kompatibel dengan Microsoft Excel dan Google Sheets
               </p>
             </div>
             <Button
@@ -250,7 +250,7 @@ export default function ExportPage() {
               ) : (
                 <>
                   <Download className="w-4 h-4" />
-                  Unduh CSV
+                  Unduh Excel (.xlsx)
                 </>
               )}
             </Button>

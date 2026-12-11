@@ -13,6 +13,7 @@ import {
   History,
   ScrollText,
   ChevronRight,
+  Images,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,13 @@ const navItems = [
     id: "nav-admin-presence",
   },
   {
+    href: "/admin/evidence",
+    label: "Foto Bukti",
+    description: "Snapshot masuk & orang asing",
+    icon: Images,
+    id: "nav-admin-evidence",
+  },
+  {
     href: "/admin/logs",
     label: "Log Sistem",
     description: "Audit aksi pengguna",
@@ -58,7 +66,7 @@ const navItems = [
   {
     href: "/admin/export",
     label: "Ekspor Laporan",
-    description: "Unduh rekap data CSV",
+    description: "Unduh rekap data Excel (.xlsx)",
     icon: FileDown,
     id: "nav-admin-export",
   },

@@ -1,33 +1,63 @@
 import { prisma } from "@/lib/prisma";
 import { PresenceStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import {
+  cleanPersonnelName,
+  isStrangerIdentity,
+  normalizeEventType,
+  type AiEventType,
+} from "@/lib/ai-identity";
 
+/**
+ * Format log dari GET /api/logs (app_server.py, port 5000).
+ * event_type & evidence_url bersifat opsional sesuai FRONTEND_API.md:
+ * heartbeat rutin tidak membawa keduanya, snapshot ENTRY membawa evidence_url.
+ */
 interface RawAILog {
-  timestamp: string;
-  personnel_id: string;
+  timestamp?: string;
+  personnel_id?: string;
   area_id?: string;
   status?: string;
   physical_state?: string;
   confidence_score?: number;
+  event_type?: string;
+  evidence_url?: string;
 }
 
-function mapStatus(state?: string, status?: string): PresenceStatus {
+function mapStatus(state?: string, status?: string, eventType?: AiEventType | null): PresenceStatus {
+  // EXIT / TIMEOUT menandakan sesi personel berakhir -> tidak di tempat
+  if (eventType === "EXIT" || eventType === "TIMEOUT") return PresenceStatus.AWAY;
   if (status === "Out-of-Region") return PresenceStatus.AWAY;
   if (state === "Dynamic") return PresenceStatus.ACTIVE;
   if (state === "Static") return PresenceStatus.IDLE;
   return PresenceStatus.AWAY;
 }
 
-export async function syncAILogs(): Promise<{ inserted: number; skipped: number; total: number }> {
+/** Terima array langsung, atau bentuk terbungkus { logs: [...] } bila kontrak berubah. */
+function extractLogs(payload: unknown): RawAILog[] {
+  if (Array.isArray(payload)) return payload as RawAILog[];
+  if (payload && typeof payload === "object") {
+    const maybe = (payload as { logs?: unknown }).logs;
+    if (Array.isArray(maybe)) return maybe as RawAILog[];
+  }
+  return [];
+}
+
+export async function syncAILogs(): Promise<{
+  inserted: number;
+  skipped: number;
+  strangersIgnored: number;
+  total: number;
+}> {
   const url = process.env.AI_LOGS_URL || "http://192.168.8.186:5000/api/logs";
 
   let rawLogs: RawAILog[] = [];
   try {
     const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return { inserted: 0, skipped: 0, total: 0 };
-    rawLogs = await res.json();
+    if (!res.ok) return { inserted: 0, skipped: 0, strangersIgnored: 0, total: 0 };
+    rawLogs = extractLogs(await res.json());
   } catch {
-    return { inserted: 0, skipped: 0, total: 0 };
+    return { inserted: 0, skipped: 0, strangersIgnored: 0, total: 0 };
   }
 
   const users = await prisma.user.findMany({
@@ -36,16 +66,29 @@ export async function syncAILogs(): Promise<{ inserted: number; skipped: number;
   });
   let inserted = 0;
   let skipped = 0;
+  let strangersIgnored = 0;
   let defaultHashedPassword: string | null = null;
 
   for (const item of rawLogs) {
-    if (!item.personnel_id || !item.timestamp) {
+    if (!item || typeof item.personnel_id !== "string" || typeof item.timestamp !== "string") {
       skipped++;
       continue;
     }
 
-    const cleanName = item.personnel_id.replace(/^\d+_/, "").replace(/_/g, " ").trim();
+    // Pengaman: orang asing tidak pernah dicocokkan / dibuatkan akun intern
+    if (isStrangerIdentity(item.personnel_id, item.event_type)) {
+      strangersIgnored++;
+      continue;
+    }
+
+    const cleanName = cleanPersonnelName(item.personnel_id);
     if (!cleanName) {
+      skipped++;
+      continue;
+    }
+
+    const timestamp = new Date(item.timestamp);
+    if (isNaN(timestamp.getTime())) {
       skipped++;
       continue;
     }
@@ -59,7 +102,7 @@ export async function syncAILogs(): Promise<{ inserted: number; skipped: number;
         : undefined);
 
     if (!user) {
-      const email = `${ normalizedTarget.replace(/\s+/g, ".")}@intern.com`;
+      const email = `${normalizedTarget.replace(/\s+/g, ".")}@intern.com`;
       try {
         if (!defaultHashedPassword) {
           defaultHashedPassword = await bcrypt.hash("password123", 12);
@@ -80,12 +123,6 @@ export async function syncAILogs(): Promise<{ inserted: number; skipped: number;
       }
     }
 
-    const timestamp = new Date(item.timestamp);
-    if (isNaN(timestamp.getTime())) {
-      skipped++;
-      continue;
-    }
-
     const exists = await prisma.presenceLog.findFirst({
       where: { userId: user.id, timestamp },
       select: { id: true },
@@ -99,12 +136,12 @@ export async function syncAILogs(): Promise<{ inserted: number; skipped: number;
     await prisma.presenceLog.create({
       data: {
         userId: user.id,
-        status: mapStatus(item.physical_state, item.status),
+        status: mapStatus(item.physical_state, item.status, normalizeEventType(item.event_type)),
         timestamp,
       },
     });
     inserted++;
   }
 
-  return { inserted, skipped, total: rawLogs.length };
+  return { inserted, skipped, strangersIgnored, total: rawLogs.length };
 }

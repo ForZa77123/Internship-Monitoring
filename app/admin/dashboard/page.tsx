@@ -5,6 +5,7 @@ import { formatDistanceToNow } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { Users, RefreshCw, WifiOff } from "lucide-react";
 import { LiveCameraFeed } from "@/components/admin/LiveCameraFeed";
+import { StrangerAlertPanel } from "@/components/admin/StrangerAlertPanel";
 import { formatProductiveTime } from "@/lib/utils";
 
 interface InternStatus {
@@ -110,25 +111,37 @@ function SummaryStats({ interns }: { interns: InternStatus[] }) {
       label: "Total peserta",
       value: total,
       meta: "Terdaftar aktif",
-      dotClass: null as string | null,
+      dotClass: "bg-blue-500",
+      cardClass:
+        "border-blue-200 bg-blue-50 text-blue-950 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100",
+      mutedClass: "text-blue-700 dark:text-blue-300",
     },
     {
       label: "Aktif",
       value: active,
       meta: total > 0 ? `${activePct}% dari total` : "0% dari total",
       dotClass: "bg-emerald-500",
+      cardClass:
+        "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100",
+      mutedClass: "text-emerald-700 dark:text-emerald-300",
     },
     {
       label: "Idle",
       value: idle,
       meta: "Di area tanpa aktivitas",
       dotClass: "bg-amber-500",
+      cardClass:
+        "border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100",
+      mutedClass: "text-amber-700 dark:text-amber-300",
     },
     {
       label: "Tidak di tempat",
       value: away,
       meta: "Di luar jangkauan kamera",
       dotClass: "bg-rose-500",
+      cardClass:
+        "border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100",
+      mutedClass: "text-rose-700 dark:text-rose-300",
     },
   ];
 
@@ -137,19 +150,17 @@ function SummaryStats({ interns }: { interns: InternStatus[] }) {
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="rounded-xl p-5 border border-border/60 bg-card flex flex-col justify-between gap-3"
+          className={`rounded-xl p-5 border flex flex-col justify-between gap-3 ${stat.cardClass}`}
         >
           <div className="flex items-center gap-2">
-            {stat.dotClass && (
-              <span className={`w-2 h-2 rounded-full shrink-0 ${stat.dotClass}`} />
-            )}
-            <span className="text-xs text-muted-foreground">{stat.label}</span>
+            <span className={`w-2 h-2 rounded-full shrink-0 ${stat.dotClass}`} />
+            <span className={`text-xs font-medium ${stat.mutedClass}`}>{stat.label}</span>
           </div>
           <div>
-            <p className="text-3xl font-medium text-foreground tabular-nums leading-none">
+            <p className="text-3xl font-medium tabular-nums leading-none">
               {stat.value}
             </p>
-            <p className="text-xs text-muted-foreground mt-2">{stat.meta}</p>
+            <p className={`text-xs mt-2 ${stat.mutedClass}`}>{stat.meta}</p>
           </div>
         </div>
       ))}
@@ -268,6 +279,8 @@ export default function AdminDashboardPage() {
           <SummaryStats interns={interns} />
 
           <LiveCameraFeed />
+
+          <StrangerAlertPanel />
 
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-medium text-foreground">

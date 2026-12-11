@@ -3,6 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { PresenceStatus } from "@prisma/client";
 import { checkRateLimit } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
+import {
+  cleanPersonnelName,
+  isStrangerIdentity,
+  normalizeEventType,
+} from "@/lib/ai-identity";
 
 /**
  * POST /api/presence
@@ -12,11 +17,39 @@ import bcrypt from "bcryptjs";
  *
  * Expected payload:
  * {
- *   "internId": string,
- *   "status": "ACTIVE" | "IDLE" | "AWAY",
- *   "timestamp": ISO datetime string
+ *   "internId": string,                       // atau "personnel_id" (format log AI mentah)
+ *   "status": "ACTIVE" | "IDLE" | "AWAY",     // atau "In-Region" / "Out-of-Region" + physical_state
+ *   "timestamp": ISO datetime string,
+ *   "event_type"?: "ENTRY" | "EXIT" | "TIMEOUT",   // opsional (FRONTEND_API.md)
+ *   "evidence_url"?: "/api/evidence/..."          // opsional, tidak disimpan di DB web
  * }
+ *
+ * personnel_id "Unknown" / "STRANGER" diabaikan dan TIDAK pernah dibuatkan akun intern.
  */
+
+interface PresencePayload {
+  internId?: unknown;
+  personnel_id?: unknown;
+  status?: unknown;
+  physical_state?: unknown;
+  timestamp?: unknown;
+  event_type?: unknown;
+  evidence_url?: unknown;
+}
+
+/** Terima status enum web (ACTIVE/IDLE/AWAY) maupun status mentah AI (In-Region/Out-of-Region). */
+function resolveStatus(body: PresencePayload): string | null {
+  const eventType = normalizeEventType(body.event_type);
+  if (eventType === "EXIT" || eventType === "TIMEOUT") return PresenceStatus.AWAY;
+
+  if (typeof body.status !== "string") return null;
+  const status = body.status.trim();
+  if (status === "Out-of-Region") return PresenceStatus.AWAY;
+  if (status === "In-Region") {
+    return body.physical_state === "Dynamic" ? PresenceStatus.ACTIVE : PresenceStatus.IDLE;
+  }
+  return status.toUpperCase();
+}
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "unknown";
   
@@ -37,10 +70,14 @@ export async function POST(request: NextRequest) {
   }
 
   // ── Parse & validate request body ─────────────────────────────────────────
-  let body: { internId?: string; status?: string; timestamp?: string };
+  let body: PresencePayload;
 
   try {
-    body = await request.json();
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("not an object");
+    }
+    body = parsed as PresencePayload;
   } catch {
     return NextResponse.json(
       { error: "Bad Request: Invalid JSON body." },
@@ -48,7 +85,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { internId, status, timestamp } = body;
+  const rawId = typeof body.internId === "string" ? body.internId : body.personnel_id;
+  const internId = typeof rawId === "string" ? rawId.trim() : "";
+  const timestamp = typeof body.timestamp === "string" ? body.timestamp : "";
+
+  // Pengaman: orang asing / tidak dikenal tidak pernah diproses sebagai intern
+  if (isStrangerIdentity(internId, body.event_type)) {
+    return NextResponse.json(
+      {
+        message: "Ignored: stranger/unknown identity is not recorded as intern presence.",
+        ignored: true,
+      },
+      { status: 200 }
+    );
+  }
+
+  const status = resolveStatus(body);
 
   // Validate required fields
   if (!internId || !status || !timestamp) {
@@ -94,7 +146,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (!intern) {
-    const cleanName = internId.replace(/^\d+_/, "").replace(/_/g, " ").trim();
+    const cleanName = cleanPersonnelName(internId);
     const normalizedTarget = cleanName.toLowerCase();
     if (normalizedTarget.length >= 2) {
       const allInterns = await prisma.user.findMany({

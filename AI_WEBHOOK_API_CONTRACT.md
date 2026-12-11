@@ -1,6 +1,6 @@
 # API Contract — Webhook Integrasi Modul AI Face Recognition ke Web Monitoring
 
-Dokumen ini berisi spesifikasi endpoint **Push Webhook** pada aplikasi web **Internship Monitoring (PT Bigbox)** agar backend Python AI (`app_server.py`) dapat mengirimkan hasil deteksi kehadiran secara *real-time* ke database cloud (Supabase) tanpa perlu membuka port lokal (`5000`) ke internet.
+Dokumen ini berisi spesifikasi endpoint **Push Webhook** pada aplikasi web **Internship Monitoring (Bigbox)** agar backend Python AI (`app_server.py`) dapat mengirimkan hasil deteksi kehadiran secara *real-time* ke database cloud (Supabase) tanpa perlu membuka port lokal (`5000`) ke internet, sekaligus ringkasan endpoint AI lokal yang dikonsumsi langsung oleh dashboard web.
 
 ---
 
@@ -46,7 +46,9 @@ X-API-Secret: <PRESENCE_API_SECRET>
 {
   "internId": "002_Felix",
   "status": "ACTIVE",
-  "timestamp": "2026-11-24T02:15:00.000Z"
+  "timestamp": "2026-11-24T02:15:00.000Z",
+  "event_type": "ENTRY",
+  "evidence_url": "/api/evidence/2026-11-24/002_Felix_091500_120.jpg"
 }
 ```
 
@@ -54,9 +56,11 @@ X-API-Secret: <PRESENCE_API_SECRET>
 
 | Field | Tipe | Wajib | Keterangan & Validasi |
 |---|---|---|---|
-| `internId` | `string` | Ya | Dapat diisi langsung dengan `personnel_id` dari engine AI (contoh: `"001_Roihan"`, `"002_Felix"`, `"Raisa"`). Sistem web otomatis menghapus prefix angka + underscore (`002_Felix` → `Felix`) untuk mencocokkan nama intern di database, dan akan otomatis membuat profil intern baru jika belum terdaftar. |
-| `status` | `string` (enum) | Ya | Hanya menerima salah satu dari: `"ACTIVE"`, `"IDLE"`, atau `"AWAY"`. |
+| `internId` | `string` | Ya | Dapat diisi langsung dengan `personnel_id` dari engine AI (contoh: `"001_Roihan"`, `"002_Felix"`, `"Raisa"`). Endpoint juga menerima alias field `personnel_id`. Sistem web otomatis menghapus prefix angka + underscore (`002_Felix` → `Felix`) untuk mencocokkan nama intern di database, dan akan otomatis membuat profil intern baru jika belum terdaftar. **Pengaman defensif:** nilai `"Unknown"`, `"STRANGER"`, atau `event_type: "STRANGER"` akan **diabaikan (`HTTP 200`, `ignored: true`)** dan tidak pernah dibuatkan akun intern baru. |
+| `status` | `string` (enum) | Ya | Menerima enum web `"ACTIVE"`, `"IDLE"`, atau `"AWAY"`. Endpoint juga menerima status mentah AI (`"In-Region"` / `"Out-of-Region"`) bila disertai field opsional `physical_state` (`"Dynamic"` / `"Static"`). |
 | `timestamp` | `string` (ISO 8601) | Ya | Format ISO 8601 UTC (contoh: `"2026-11-24T02:15:00.000Z"`). Wajib berada dalam rentang **24 jam terakhir** dan **tidak lebih dari 5 menit ke depan** dari waktu server. |
+| `event_type` | `string` | Opsional | Menerima `"ENTRY"`, `"EXIT"`, atau `"TIMEOUT"` (selaras dengan `FRONTEND_API.md`). Jika bernilai `"EXIT"` atau `"TIMEOUT"`, status kehadiran otomatis dipetakan ke `"AWAY"`. Heartbeat rutin tidak wajib menyertakan field ini. |
+| `evidence_url` | `string` | Opsional | Path relatif gambar bukti deteksi pada server AI lokal (contoh: `"/api/evidence/2026-11-24/002_Felix_091500_120.jpg"`). Diterima tanpa error oleh webhook (foto bukti disajikan langsung dari server AI lokal di port `5000`). |
 
 ---
 
@@ -64,12 +68,13 @@ X-API-Secret: <PRESENCE_API_SECRET>
 
 Konversikan field `status` dan `physical_state` dari engine AI sebelum dikirim ke `/api/presence`:
 
-| `status` (AI) | `physical_state` (AI) | Nilai `status` untuk Web |
-|---|---|---|
-| `Out-of-Region` | `Static` / `Dynamic` / apa pun | `"AWAY"` |
-| `In-Region` | `Dynamic` | `"ACTIVE"` |
-| `In-Region` | `Static` | `"IDLE"` |
-| Lainnya / tidak dikenal | — | `"AWAY"` |
+| `status` (AI) | `physical_state` (AI) | `event_type` (Opsional) | Nilai `status` untuk Web |
+|---|---|---|---|
+| Apa pun | Apa pun | `EXIT` / `TIMEOUT` | `"AWAY"` |
+| `Out-of-Region` | `Static` / `Dynamic` / apa pun | — | `"AWAY"` |
+| `In-Region` | `Dynamic` | `ENTRY` / kosong | `"ACTIVE"` |
+| `In-Region` | `Static` | `ENTRY` / kosong | `"IDLE"` |
+| Lainnya / tidak dikenal | — | — | `"AWAY"` |
 
 > **Info Tambahan:** Jika peserta tidak terdeteksi lagi selama **> 5 menit**, dashboard web juga otomatis menampilkan status peserta sebagai **Tidak di Tempat (`AWAY`)**.
 
@@ -110,6 +115,17 @@ Konversikan field `status` dan `physical_state` dari engine AI sebelum dikirim k
   }
 }
 ```
+
+### `200 OK` — Identitas Orang Asing (`Unknown` / `STRANGER`) Diabaikan
+
+```json
+{
+  "message": "Ignored: stranger/unknown identity is not recorded as intern presence.",
+  "ignored": true
+}
+```
+
+> Peringatan orang asing tidak disimpan ke tabel `users` / `presence_logs`, melainkan dikonsumsi oleh panel **Peringatan Orang Tak Dikenal** melalui `GET ${NEXT_PUBLIC_AI_API_URL}/api/strangers`.
 
 ### `400 Bad Request` — Payload / Field Tidak Valid
 
@@ -255,3 +271,19 @@ curl -X POST https://internship-monitoring-one.vercel.app/api/presence \
 - [ ] Terapkan pemetaan `Out-of-Region -> AWAY`, `Dynamic -> ACTIVE`, `Static -> IDLE`.
 - [ ] Jalankan pengiriman secara *async* dengan throttle minimal 5 detik per `personnel_id` untuk status yang sama.
 - [ ] Uji satu kali dengan `curl` atau jalankan kamera AI, lalu pastikan muncul log `[WEBHOOK] Pushed ... -> OK` dan status muncul di dashboard `https://internship-monitoring-one.vercel.app/admin/dashboard`.
+
+---
+
+## 10. Endpoint AI Lokal yang Dikonsumsi oleh Web Monitoring
+
+Selain menerima **Push Webhook** di `POST /api/presence`, aplikasi web juga mengonsumsi endpoint berikut dari backend AI lokal (mengacu pada `FRONTEND_API.md`):
+
+| Variabel Environment Web | Default Lokal | Endpoint AI yang Dipanggil | Kegunaan di Web |
+|---|---|---|---|
+| `AI_LOGS_URL` | `http://192.168.8.186:5000/api/logs` | `GET /api/logs` | Sinkronisasi terjadwal (*pull scheduler* 60 detik) di sisi server (`lib/sync.ts`) |
+| `NEXT_PUBLIC_AI_API_URL` | `http://127.0.0.1:5000` | `GET /api/strangers` | Polling 10 detik panel **Peringatan Orang Tak Dikenal** di `/admin/dashboard` |
+| `NEXT_PUBLIC_AI_API_URL` | `http://127.0.0.1:5000` | `GET /api/evidence?date=YYYY-MM-DD&type=all\|entry\|stranger` | Daftar foto bukti harian pada halaman **Foto Bukti** (`/admin/evidence`) |
+| `NEXT_PUBLIC_AI_API_URL` | `http://127.0.0.1:5000` | `GET /api/evidence/<path>` | Menampilkan gambar JPEG bukti deteksi & modal pratinjau |
+| `NEXT_PUBLIC_STREAM_SERVER_URL` | `http://127.0.0.1:5001` | `GET /video_feed` | Aliran video langsung (*Live Camera Feed* MJPEG) pada `/admin/dashboard` |
+
+> **Catatan Deployment Vercel:** Jika web dibuka dari Vercel atau server AI lokal sedang mati, panel Stranger Alert dan galeri Foto Bukti otomatis menampilkan badge status **"Server AI Lokal Offline"** tanpa memengaruhi fungsi dashboard utama.
