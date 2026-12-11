@@ -2,10 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { recordUserLog } from "@/lib/user-log";
-import { LeaveStatus, LeaveType } from "@prisma/client";
+import { LeaveType } from "@prisma/client";
 
 const VALID_TYPES = new Set<string>(Object.values(LeaveType));
-const VALID_STATUSES = new Set<string>(Object.values(LeaveStatus));
 
 const TYPE_LABEL: Record<LeaveType, string> = {
   SICK: "Sakit",
@@ -23,8 +22,8 @@ function parseDateOnly(value: unknown, isEnd: boolean): Date | null {
 
 /**
  * GET /api/leave-requests
- * - INTERN: melihat riwayat pengajuan izin miliknya sendiri.
- * - ADMIN : melihat seluruh pengajuan izin peserta magang (bisa filter status).
+ * - INTERN: melihat riwayat catatan izin miliknya sendiri.
+ * - ADMIN : melihat seluruh catatan izin peserta magang (bisa filter jenis izin).
  */
 export async function GET(request: NextRequest) {
   const session = await auth();
@@ -36,7 +35,7 @@ export async function GET(request: NextRequest) {
   const page = Math.max(parseInt(searchParams.get("page") || "1", 10), 1);
   const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "10", 10), 1), 50);
   const skip = (page - 1) * limit;
-  const statusParam = searchParams.get("status")?.toUpperCase();
+  const typeParam = searchParams.get("type")?.toUpperCase();
 
   const where: Record<string, unknown> = {};
   if (session.user.role === "INTERN") {
@@ -45,8 +44,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 
-  if (statusParam && statusParam !== "ALL" && VALID_STATUSES.has(statusParam)) {
-    where.status = statusParam as LeaveStatus;
+  if (typeParam && typeParam !== "ALL" && VALID_TYPES.has(typeParam)) {
+    where.type = typeParam as LeaveType;
   }
 
   const [items, total] = await Promise.all([
@@ -54,7 +53,6 @@ export async function GET(request: NextRequest) {
       where,
       include: {
         user: { select: { id: true, name: true, email: true, department: true } },
-        reviewedBy: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "desc" },
       skip,
@@ -76,9 +74,8 @@ export async function GET(request: NextRequest) {
 
 /**
  * POST /api/leave-requests (INTERN only)
- * Aturan bisnis:
- * - Jenis SICK (Sakit) langsung berstatus RECORDED (tercatat otomatis tanpa perlu ACC/Tolak admin).
- * - Jenis CAMPUS / PERSONAL berstatus PENDING (menunggu persetujuan admin).
+ * Semua izin absensi (Sakit, Keperluan Kampus, Keperluan Pribadi) langsung tercatat
+ * otomatis di basis data tanpa memerlukan tahap validasi/persetujuan admin.
  */
 export async function POST(request: NextRequest) {
   const session = await auth();
@@ -127,7 +124,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const isSick = leaveType === LeaveType.SICK;
   const created = await prisma.leaveRequest.create({
     data: {
       userId: session.user.id,
@@ -135,7 +131,6 @@ export async function POST(request: NextRequest) {
       startDate,
       endDate,
       reason,
-      status: isSick ? LeaveStatus.RECORDED : LeaveStatus.PENDING,
     },
     include: {
       user: { select: { id: true, name: true, email: true, department: true } },
@@ -145,16 +140,12 @@ export async function POST(request: NextRequest) {
   await recordUserLog({
     userId: session.user.id,
     action: "CREATE_LEAVE_REQUEST",
-    description: isSick
-      ? `Melaporkan izin Sakit (${body.startDate} s.d. ${body.endDate ?? body.startDate}) — tercatat otomatis`
-      : `Mengajukan izin ${TYPE_LABEL[leaveType]} (${body.startDate} s.d. ${body.endDate ?? body.startDate})`,
+    description: `Mencatat izin ${TYPE_LABEL[leaveType]} (${body.startDate} s.d. ${body.endDate ?? body.startDate})`,
   });
 
   return NextResponse.json(
     {
-      message: isSick
-        ? "Izin sakit berhasil dicatat otomatis tanpa perlu persetujuan."
-        : "Pengajuan izin berhasil dikirim dan menunggu persetujuan admin.",
+      message: `Izin ${TYPE_LABEL[leaveType]} berhasil dicatat secara otomatis.`,
       data: created,
     },
     { status: 201 }
@@ -163,7 +154,7 @@ export async function POST(request: NextRequest) {
 
 /**
  * DELETE /api/leave-requests?id=... (INTERN only)
- * Peserta hanya bisa membatalkan pengajuan miliknya yang masih PENDING.
+ * Peserta dapat menghapus catatan izin miliknya sendiri.
  */
 export async function DELETE(request: NextRequest) {
   const session = await auth();
@@ -173,20 +164,14 @@ export async function DELETE(request: NextRequest) {
 
   const id = new URL(request.url).searchParams.get("id");
   if (!id) {
-    return NextResponse.json({ error: "ID pengajuan wajib disertakan." }, { status: 400 });
+    return NextResponse.json({ error: "ID izin wajib disertakan." }, { status: 400 });
   }
 
   const existing = await prisma.leaveRequest.findUnique({ where: { id } });
   if (!existing || existing.userId !== session.user.id) {
-    return NextResponse.json({ error: "Pengajuan tidak ditemukan." }, { status: 404 });
-  }
-  if (existing.status !== LeaveStatus.PENDING) {
-    return NextResponse.json(
-      { error: "Hanya pengajuan berstatus Menunggu yang dapat dibatalkan." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Catatan izin tidak ditemukan." }, { status: 404 });
   }
 
   await prisma.leaveRequest.delete({ where: { id } });
-  return NextResponse.json({ message: "Pengajuan izin dibatalkan." });
+  return NextResponse.json({ message: "Catatan izin berhasil dihapus." });
 }

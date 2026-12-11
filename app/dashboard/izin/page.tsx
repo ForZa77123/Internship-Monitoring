@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { PaginationBar } from "@/components/ui/pagination-bar";
 
 type LeaveType = "SICK" | "CAMPUS" | "PERSONAL";
-type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "RECORDED";
 
 interface LeaveRequestItem {
   id: string;
@@ -18,8 +17,6 @@ interface LeaveRequestItem {
   startDate: string;
   endDate: string;
   reason: string;
-  status: LeaveStatus;
-  reviewNote?: string | null;
   createdAt: string;
 }
 
@@ -45,29 +42,6 @@ const TYPE_LABEL: Record<LeaveType, string> = {
   SICK: "Sakit",
   CAMPUS: "Keperluan Kampus",
   PERSONAL: "Keperluan Pribadi",
-};
-
-const STATUS_META: Record<LeaveStatus, { label: string; dot: string; text: string }> = {
-  RECORDED: {
-    label: "Tercatat",
-    dot: "bg-primary",
-    text: "text-primary",
-  },
-  PENDING: {
-    label: "Menunggu",
-    dot: "bg-amber-500",
-    text: "text-amber-600 dark:text-amber-400",
-  },
-  APPROVED: {
-    label: "Disetujui",
-    dot: "bg-emerald-500",
-    text: "text-emerald-600 dark:text-emerald-400",
-  },
-  REJECTED: {
-    label: "Ditolak",
-    dot: "bg-rose-500",
-    text: "text-rose-600 dark:text-rose-400",
-  },
 };
 
 function todayInputDate() {
@@ -112,9 +86,9 @@ export default function InternLeavePage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Gagal mengirim pengajuan izin.");
+        setError(json.error || "Gagal mencatat izin absensi.");
       } else {
-        setSuccess(json.message || "Pengajuan izin tersimpan.");
+        setSuccess(json.message || "Izin absensi berhasil dicatat.");
         setReason("");
         setPage(1);
         mutate();
@@ -127,7 +101,7 @@ export default function InternLeavePage() {
     }
   };
 
-  const handleCancel = async (id: string) => {
+  const handleDelete = async (id: string) => {
     setDeletingId(id);
     try {
       const res = await fetch(`/api/leave-requests?id=${id}`, { method: "DELETE" });
@@ -154,7 +128,7 @@ export default function InternLeavePage() {
 
       <div className="bg-card rounded-md p-6 mb-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
         <h2 className="text-sm font-semibold text-foreground mb-4">
-          Formulir Pengajuan Izin
+          Formulir Izin Absensi
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -178,12 +152,10 @@ export default function InternLeavePage() {
                 </button>
               ))}
             </div>
-            {type === "SICK" && (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground pt-0.5">
-                <Info className="w-3.5 h-3.5 text-primary shrink-0" />
-                Izin sakit langsung tercatat otomatis tanpa perlu persetujuan admin.
-              </p>
-            )}
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground pt-0.5">
+              <Info className="w-3.5 h-3.5 text-primary shrink-0" />
+              Laporan izin langsung tercatat otomatis di sistem tanpa memerlukan persetujuan admin.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -228,11 +200,7 @@ export default function InternLeavePage() {
               id="leave-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder={
-                type === "SICK"
-                  ? "Contoh: Demam dan istirahat di rumah sesuai anjuran dokter"
-                  : "Tuliskan alasan izin secara singkat dan jelas"
-              }
+              placeholder="Tuliskan keterangan izin secara singkat dan jelas"
               required
               minLength={5}
               rows={3}
@@ -247,12 +215,10 @@ export default function InternLeavePage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-                  Mengirim...
+                  Menyimpan...
                 </>
-              ) : type === "SICK" ? (
-                "Catat Izin Sakit"
               ) : (
-                "Kirim Pengajuan"
+                "Catat Izin"
               )}
             </Button>
           </div>
@@ -263,7 +229,7 @@ export default function InternLeavePage() {
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-medium text-foreground">Riwayat Izin</h2>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {pagination ? `${pagination.total} pengajuan` : `${items.length} pengajuan`}
+            {pagination ? `${pagination.total} catatan` : `${items.length} catatan`}
           </span>
         </div>
 
@@ -276,12 +242,11 @@ export default function InternLeavePage() {
         ) : items.length === 0 ? (
           <div className="bg-card rounded-md py-14 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
             <CalendarOff className="w-7 h-7 text-muted-foreground mx-auto mb-2.5" strokeWidth={1.5} />
-            <p className="text-sm font-medium text-foreground">Belum ada pengajuan izin</p>
+            <p className="text-sm font-medium text-foreground">Belum ada catatan izin</p>
           </div>
         ) : (
           <div className="space-y-2.5">
             {items.map((item) => {
-              const meta = STATUS_META[item.status] ?? STATUS_META.PENDING;
               const startStr = format(new Date(item.startDate), "d MMM yyyy", { locale: localeId });
               const endStr = format(new Date(item.endDate), "d MMM yyyy", { locale: localeId });
               const dateRange = startStr === endStr ? startStr : `${startStr} – ${endStr}`;
@@ -296,37 +261,29 @@ export default function InternLeavePage() {
                       <span className="text-sm font-medium text-foreground">
                         {TYPE_LABEL[item.type]}
                       </span>
-                      <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${meta.text}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-                        {meta.label}
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                        Tercatat
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1 tabular-nums">{dateRange}</p>
-                    <p className="text-sm text-foreground/90 mt-2 leading-relaxed">{item.reason}</p>
-                    {item.reviewNote && (
-                      <p className="text-xs text-muted-foreground mt-2 px-3 py-2 rounded bg-secondary/60">
-                        <span className="font-medium text-foreground">Catatan admin:</span>{" "}
-                        {item.reviewNote}
-                      </p>
-                    )}
+                    <p className="text-xs text-muted-foreground mt-1 tabular-nums">
+                      {dateRange}
+                    </p>
+                    <p className="text-sm text-foreground/90 mt-1.5 leading-relaxed">
+                      {item.reason}
+                    </p>
                   </div>
 
-                  {item.status === "PENDING" && (
-                    <button
-                      type="button"
-                      onClick={() => handleCancel(item.id)}
-                      disabled={deletingId === item.id}
-                      title="Batalkan pengajuan"
-                      aria-label="Batalkan pengajuan"
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-destructive hover:bg-secondary/70 transition-colors shrink-0 cursor-pointer"
-                    >
-                      {deletingId === item.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.id)}
+                    disabled={deletingId === item.id}
+                    title="Hapus catatan"
+                    aria-label="Hapus catatan"
+                    className="p-2 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                  </button>
                 </div>
               );
             })}
@@ -338,7 +295,7 @@ export default function InternLeavePage() {
             page={pagination.page}
             totalPages={pagination.totalPages}
             totalItems={pagination.total}
-            itemLabel="pengajuan"
+            itemLabel="catatan"
             onPageChange={setPage}
           />
         )}

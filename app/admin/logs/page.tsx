@@ -76,9 +76,7 @@ function getActionBadge(action: string) {
     case "EXPORT_REPORT":
       return { label: "Ekspor laporan", variant: "secondary" as const };
     case "CREATE_LEAVE_REQUEST":
-      return { label: "Pengajuan izin", variant: "secondary" as const };
-    case "REVIEW_LEAVE_REQUEST":
-      return { label: "Review izin", variant: "approved" as const };
+      return { label: "Izin absensi", variant: "secondary" as const };
     default:
       return { label: action, variant: "outline" as const };
   }
