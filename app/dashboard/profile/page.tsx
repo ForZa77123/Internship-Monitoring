@@ -132,15 +132,15 @@ export default function InternProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="p-5 sm:p-8 max-w-2xl mx-auto flex justify-center py-24">
+      <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-2xl mx-auto flex justify-center py-24">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="p-5 sm:p-8 max-w-2xl mx-auto">
-      <div className="mb-8">
+    <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-2xl mx-auto">
+      <div className="mb-6">
         <div className="flex items-center gap-2 mb-1">
           <Settings className="w-4 h-4 text-primary" />
           <span className="text-[10px] text-primary uppercase tracking-widest font-semibold">Pengaturan</span>

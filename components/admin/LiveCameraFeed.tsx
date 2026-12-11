@@ -107,41 +107,21 @@ export function LiveCameraFeed() {
   };
 
   return (
-    <div className="bg-card border border-border/60 rounded-xl p-4 mb-6">
+    <div className="bg-card rounded-md p-5 mb-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           {streamOnline ? (
             <Video className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
           ) : (
             <VideoOff className="w-4 h-4 text-rose-500 shrink-0" strokeWidth={1.5} />
           )}
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-sm font-medium text-foreground">
-                Kamera pemantauan AI
-              </h2>
-              {!isCollapsed && (
-                <span
-                  className={`inline-flex items-center gap-1.5 text-xs ${
-                    streamOnline
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-rose-600 dark:text-rose-400"
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      streamOnline ? "bg-emerald-500" : "bg-rose-500"
-                    }`}
-                  />
-                  {streamOnline ? "Terhubung" : "Terputus"}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {isCollapsed
-                ? "Pratinjau deteksi wajah dan area kerja secara langsung"
-                : "Scroll atau klik ganda pada video untuk memperbesar tampilan"}
-            </p>
+          <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+            <h2 className="text-sm font-medium text-foreground">
+              Kamera pemantauan AI
+            </h2>
+            {!isCollapsed && !streamOnline && (
+              <span className="text-xs text-rose-500">Terputus</span>
+            )}
           </div>
         </div>
 
@@ -202,7 +182,7 @@ export function LiveCameraFeed() {
           <button
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/70 bg-card hover:bg-secondary text-xs font-medium text-foreground transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-secondary/70 hover:bg-secondary text-xs font-medium text-foreground transition-colors cursor-pointer"
           >
             {isCollapsed ? (
               <>

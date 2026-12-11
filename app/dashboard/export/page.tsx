@@ -5,7 +5,7 @@ import { Download, Calendar, FileSpreadsheet, CheckCircle2, AlertCircle } from "
 import { Button } from "@/components/ui/button";
 
 export default function InternExportPage() {
-  const [exportType, setExportType] = useState<"summary" | "logsheet" | "presence">("summary");
+  const [exportType, setExportType] = useState<"logsheet" | "presence">("logsheet");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [isExporting, setIsExporting] = useState(false);
@@ -55,11 +55,11 @@ export default function InternExportPage() {
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-4xl mx-auto space-y-8">
+    <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-4xl mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Ekspor Laporan</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Unduh riwayat kehadiran, logsheet aktivitas, atau ringkasan performa magang Anda dalam format Excel (.xlsx).
+          Unduh logsheet aktivitas atau rekap kehadiran harian Anda dalam format Excel (.xlsx).
         </p>
       </div>
 
@@ -77,27 +77,22 @@ export default function InternExportPage() {
         </div>
       )}
 
-      <div className="bg-card border border-border rounded-xl p-6 space-y-6">
+      <div className="bg-card rounded-md p-6 space-y-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
         <div>
           <label className="text-sm font-semibold text-foreground block mb-3">
             Pilih Jenis Laporan
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              {
-                id: "summary",
-                label: "Ringkasan Performa",
-                desc: "Total jam kerja, jam aktif, dan tingkat kesesuaian.",
-              },
               {
                 id: "logsheet",
                 label: "Logsheet Aktivitas",
-                desc: "Daftar tugas, waktu mulai/selesai, dan status validasi.",
+                desc: "Daftar tugas, durasi diklaim vs durasi aktif AI, dan status validasi.",
               },
               {
                 id: "presence",
-                label: "Riwayat Kehadiran",
-                desc: "Data log deteksi fisik AI (Aktif, Idle, Away).",
+                label: "Rekap Kehadiran Harian",
+                desc: "Jam datang, jam keluar, durasi aktif, dan durasi idle per hari.",
               },
             ].map((t) => (
               <button

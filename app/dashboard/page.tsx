@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -190,8 +191,8 @@ export default function InternDashboardPage() {
   };
 
   return (
-    <div className="p-5 sm:p-8 max-w-4xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+    <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-4xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <ClipboardList className="w-4 h-4 text-primary" />
@@ -220,7 +221,7 @@ export default function InternDashboardPage() {
       )}
 
       {isFormOpen && (
-        <Card className={`mb-6 ${editingLogId ? "border-orange-500/25" : "border-primary/20"}`}>
+        <Card className="mb-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               {editingLogId ? (
@@ -458,35 +459,14 @@ export default function InternDashboardPage() {
               );
             })}
 
-            {pagination && pagination.totalPages > 1 && (
-              <div className="flex items-center justify-between pt-4 border-t border-border/50 text-xs text-muted-foreground">
-                <span>
-                  Halaman <strong>{pagination.page}</strong> dari{" "}
-                  <strong>{pagination.totalPages}</strong> (Total {pagination.total} data)
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 px-2.5"
-                    disabled={currentPage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5 mr-1" />
-                    Sebelumnya
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 px-2.5"
-                    disabled={currentPage >= pagination.totalPages}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                  >
-                    Berikutnya
-                    <ChevronRight className="w-3.5 h-3.5 ml-1" />
-                  </Button>
-                </div>
-              </div>
+            {pagination && (
+              <PaginationBar
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.total}
+                itemLabel="logsheet"
+                onPageChange={setCurrentPage}
+              />
             )}
           </div>
         )}

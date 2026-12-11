@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { calculateProductiveMinutes } from "@/lib/utils";
+import {
+  calculateDiscrepancy,
+  formatProductiveTime,
+  summarizeDailyPresence,
+} from "@/lib/utils";
 import { recordUserLog } from "@/lib/user-log";
-import { isDemoViewerSession } from "@/lib/demo-viewer";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import ExcelJS from "exceljs";
@@ -132,7 +135,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const type = searchParams.get("type") ?? "summary";
+  const type = searchParams.get("type") ?? "logsheet";
   let internId = searchParams.get("internId");
 
   if (session.user.role === "INTERN") {
@@ -144,7 +147,7 @@ export async function GET(request: NextRequest) {
   const startDateStr = searchParams.get("startDate");
   const endDateStr = searchParams.get("endDate");
 
-  if (!["presence", "logsheet", "summary"].includes(type)) {
+  if (!["presence", "logsheet"].includes(type)) {
     return NextResponse.json({ error: "Invalid export type." }, { status: 400 });
   }
 
@@ -160,25 +163,19 @@ export async function GET(request: NextRequest) {
 
   try {
     const labelMap: Record<string, string> = {
-      presence: "Laporan Kehadiran Fisik AI",
+      presence: "Laporan Rekap Kehadiran Harian (AI)",
       logsheet: "Laporan Logsheet Aktivitas",
-      summary: "Laporan Ringkasan Performa",
     };
-    if (!isDemoViewerSession(session)) {
-      await recordUserLog({
-        userId: session.user.id,
-        action: "EXPORT_REPORT",
-        description: `Mengunduh file Excel: ${labelMap[type] ?? type}`,
-      });
-    }
+    await recordUserLog({
+      userId: session.user.id,
+      action: "EXPORT_REPORT",
+      description: `Mengunduh file Excel: ${labelMap[type] ?? type}`,
+    });
 
     if (type === "presence") {
       return await exportPresenceLogs(internId, dateFilter);
-    } else if (type === "logsheet") {
-      return await exportActivityLogs(internId, dateFilter);
-    } else {
-      return await exportSummary(internId, dateFilter);
     }
+    return await exportActivityLogs(internId, dateFilter);
   } catch (error) {
     console.error("Export error:", error);
     return NextResponse.json(
@@ -198,30 +195,111 @@ async function exportPresenceLogs(
 
   const logs = await prisma.presenceLog.findMany({
     where,
-    include: { user: { select: { name: true, email: true } } },
-    orderBy: { timestamp: "desc" },
+    include: { user: { select: { id: true, name: true, email: true, department: true } } },
+    orderBy: { timestamp: "asc" },
   });
 
-  const headers = ["No", "Nama Peserta", "Email", "Status Deteksi", "Tanggal", "Waktu (WIB)"];
-  const rows: (string | number)[][] = logs.map((log, i) => {
-    const dt = new Date(log.timestamp);
+  // Kelompokkan per peserta lalu ringkas per hari (WIB) agar hasil Excel bersih & mudah dibaca
+  const grouped = new Map<
+    string,
+    {
+      name: string;
+      email: string;
+      department: string;
+      logs: { status: "ACTIVE" | "IDLE" | "AWAY"; timestamp: Date }[];
+    }
+  >();
+
+  for (const log of logs) {
+    let bucket = grouped.get(log.userId);
+    if (!bucket) {
+      bucket = {
+        name: log.user.name,
+        email: log.user.email,
+        department: log.user.department ?? "-",
+        logs: [],
+      };
+      grouped.set(log.userId, bucket);
+    }
+    bucket.logs.push({ status: log.status, timestamp: log.timestamp });
+  }
+
+  interface FlatDailyRow {
+    dateKey: string;
+    name: string;
+    email: string;
+    department: string;
+    firstSeen: string;
+    lastSeen: string;
+    activeMinutes: number;
+    idleMinutes: number;
+    totalPresenceMinutes: number;
+    totalDetections: number;
+  }
+
+  const dailyRows: FlatDailyRow[] = [];
+  for (const bucket of grouped.values()) {
+    const summaries = summarizeDailyPresence(bucket.logs);
+    for (const s of summaries) {
+      dailyRows.push({
+        dateKey: s.date,
+        name: bucket.name,
+        email: bucket.email,
+        department: bucket.department,
+        firstSeen: s.firstSeen,
+        lastSeen: s.lastSeen,
+        activeMinutes: s.activeMinutes,
+        idleMinutes: s.idleMinutes,
+        totalPresenceMinutes: s.totalPresenceMinutes,
+        totalDetections: s.totalDetections,
+      });
+    }
+  }
+
+  // Urutkan tanggal terbaru lebih dulu, lalu nama peserta A-Z
+  dailyRows.sort((a, b) => {
+    const dateCmp = b.dateKey.localeCompare(a.dateKey);
+    return dateCmp !== 0 ? dateCmp : a.name.localeCompare(b.name);
+  });
+
+  const headers = [
+    "No",
+    "Nama Peserta",
+    "Email",
+    "Divisi",
+    "Tanggal",
+    "Jam Datang (WIB)",
+    "Jam Keluar (WIB)",
+    "Durasi Aktif",
+    "Durasi Idle",
+    "Total Kehadiran",
+    "Jumlah Deteksi",
+  ];
+
+  const rows: (string | number)[][] = dailyRows.map((row, i) => {
+    const [yyyy, mm, dd] = row.dateKey.split("-");
     return [
       i + 1,
-      log.user.name,
-      log.user.email,
-      statusPresenceLabel(log.status),
-      format(dt, "dd/MM/yyyy"),
-      format(dt, "HH:mm:ss"),
+      row.name,
+      row.email,
+      row.department,
+      `${dd}/${mm}/${yyyy}`,
+      format(new Date(row.firstSeen), "HH:mm"),
+      format(new Date(row.lastSeen), "HH:mm"),
+      formatProductiveTime(row.activeMinutes),
+      formatProductiveTime(row.idleMinutes),
+      formatProductiveTime(row.totalPresenceMinutes),
+      row.totalDetections,
     ];
   });
 
   return buildXlsx(
-    "Kehadiran",
-    "SISTEM MONITORING PESERTA MAGANG — LAPORAN KEHADIRAN FISIK (AI)",
+    "Rekap Kehadiran Harian",
+    "SISTEM MONITORING PESERTA MAGANG — REKAP KEHADIRAN HARIAN (AI)",
     dateFilter,
     headers,
     rows,
-    `laporan_kehadiran_${format(new Date(), "yyyyMMdd_HHmm")}.xlsx`
+    `laporan_kehadiran_harian_${format(new Date(), "yyyyMMdd_HHmm")}.xlsx`
   );
 }
 
@@ -239,6 +317,37 @@ async function exportActivityLogs(
     orderBy: { createdAt: "desc" },
   });
 
+  // Ambil log kehadiran AI pada rentang waktu logsheet agar bisa hitung Durasi Aktif (AI) per kegiatan
+  const presenceByUser = new Map<
+    string,
+    { id: string; userId: string; status: "ACTIVE" | "IDLE" | "AWAY"; timestamp: Date }[]
+  >();
+
+  if (logs.length > 0) {
+    const userIds = Array.from(new Set(logs.map((l) => l.userId)));
+    const minStart = new Date(
+      Math.min(...logs.map((l) => new Date(l.startTime).getTime())) - 15 * 60_000
+    );
+    const maxEnd = new Date(
+      Math.max(...logs.map((l) => new Date(l.endTime).getTime())) + 15 * 60_000
+    );
+
+    const presenceLogs = await prisma.presenceLog.findMany({
+      where: {
+        userId: { in: userIds },
+        timestamp: { gte: minStart, lte: maxEnd },
+      },
+      select: { id: true, userId: true, status: true, timestamp: true },
+      orderBy: { timestamp: "asc" },
+    });
+
+    for (const p of presenceLogs) {
+      const list = presenceByUser.get(p.userId) ?? [];
+      list.push(p);
+      presenceByUser.set(p.userId, list);
+    }
+  }
+
   const headers = [
     "No",
     "Nama Peserta",
@@ -247,13 +356,19 @@ async function exportActivityLogs(
     "Deskripsi",
     "Waktu Mulai (WIB)",
     "Waktu Selesai (WIB)",
-    "Durasi",
+    "Durasi Diklaim",
+    "Durasi Aktif (AI)",
     "Status Validasi",
     "Catatan Admin",
   ];
   const rows: (string | number)[][] = logs.map((log, i) => {
-    const durationMin = Math.round(
-      (new Date(log.endTime).getTime() - new Date(log.startTime).getTime()) / 60000
+    const start = new Date(log.startTime);
+    const end = new Date(log.endTime);
+    const durationMin = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60000));
+    const discrepancy = calculateDiscrepancy(
+      start,
+      end,
+      presenceByUser.get(log.userId) ?? []
     );
     const status = log.validationStatus
       ? log.validationStatus === "APPROVED"
@@ -266,9 +381,10 @@ async function exportActivityLogs(
       log.user.email,
       log.taskTitle,
       log.description,
-      format(new Date(log.startTime), "dd/MM/yyyy HH:mm"),
-      format(new Date(log.endTime), "dd/MM/yyyy HH:mm"),
-      `${Math.floor(durationMin / 60)}j ${durationMin % 60}m`,
+      format(start, "dd/MM/yyyy HH:mm"),
+      format(end, "dd/MM/yyyy HH:mm"),
+      formatProductiveTime(durationMin),
+      formatProductiveTime(discrepancy.activePresenceMinutes),
       status,
       log.validationNote ?? "-",
     ];
@@ -281,98 +397,5 @@ async function exportActivityLogs(
     headers,
     rows,
     `laporan_logsheet_${format(new Date(), "yyyyMMdd_HHmm")}.xlsx`
-  );
-}
-
-async function exportSummary(
-  internId: string | null,
-  dateFilter: Record<string, Date>
-) {
-  const userWhere: Record<string, unknown> = { role: "INTERN" as const };
-  if (internId) userWhere.id = internId;
-
-  const interns = await prisma.user.findMany({
-    where: userWhere,
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      department: true,
-      presenceLogs: {
-        where: Object.keys(dateFilter).length > 0 ? { timestamp: dateFilter } : undefined,
-        orderBy: { timestamp: "asc" },
-      },
-      activityLogs: {
-        where: Object.keys(dateFilter).length > 0 ? { startTime: dateFilter } : undefined,
-      },
-    },
-    orderBy: { name: "asc" },
-  });
-
-  const headers = [
-    "No",
-    "Nama Peserta",
-    "Email",
-    "Divisi",
-    "Total Log Kehadiran",
-    "Log Aktif",
-    "Log Idle",
-    "Log Away",
-    "Total Logsheet",
-    "Disetujui",
-    "Ditolak",
-    "Menunggu",
-    "Total Jam Produktif (AI)",
-    "Total Jam Diklaim",
-  ];
-  const rows: (string | number)[][] = interns.map((intern, i) => {
-    const activeCount = intern.presenceLogs.filter((l) => l.status === "ACTIVE").length;
-    const idleCount = intern.presenceLogs.filter((l) => l.status === "IDLE").length;
-    const awayCount = intern.presenceLogs.filter((l) => l.status === "AWAY").length;
-
-    const approvedCount = intern.activityLogs.filter(
-      (l) => l.validationStatus === "APPROVED"
-    ).length;
-    const rejectedCount = intern.activityLogs.filter(
-      (l) => l.validationStatus === "REJECTED"
-    ).length;
-    const pendingCount = intern.activityLogs.filter((l) => !l.validationStatus).length;
-
-    const productiveMinutesAI = calculateProductiveMinutes(intern.presenceLogs);
-
-    const totalClaimedMinutes = intern.activityLogs.reduce((sum, l) => {
-      return (
-        sum +
-        Math.round(
-          (new Date(l.endTime).getTime() - new Date(l.startTime).getTime()) / 60000
-        )
-      );
-    }, 0);
-
-    return [
-      i + 1,
-      intern.name,
-      intern.email,
-      intern.department ?? "-",
-      intern.presenceLogs.length,
-      activeCount,
-      idleCount,
-      awayCount,
-      intern.activityLogs.length,
-      approvedCount,
-      rejectedCount,
-      pendingCount,
-      `${(productiveMinutesAI / 60).toFixed(1)} jam`,
-      `${(totalClaimedMinutes / 60).toFixed(1)} jam`,
-    ];
-  });
-
-  return buildXlsx(
-    "Ringkasan",
-    "SISTEM MONITORING PESERTA MAGANG — RINGKASAN PERFORMA PESERTA",
-    dateFilter,
-    headers,
-    rows,
-    `laporan_ringkasan_${format(new Date(), "yyyyMMdd_HHmm")}.xlsx`
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
@@ -18,6 +18,9 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PaginationBar } from "@/components/ui/pagination-bar";
+
+const PAGE_SIZE = 10;
 
 interface Intern {
   id: string;
@@ -40,6 +43,7 @@ export default function ManageInternsPage() {
   const interns = data?.data ?? [];
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingIntern, setEditingIntern] = useState<Intern | null>(null);
 
@@ -61,6 +65,17 @@ export default function ManageInternsPage() {
       intern.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (intern.department ?? "").toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const totalPages = Math.max(1, Math.ceil(filteredInterns.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedInterns = filteredInterns.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery]);
 
   const resetForm = () => {
     setFormName("");
@@ -183,7 +198,7 @@ export default function ManageInternsPage() {
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-5xl mx-auto">
+    <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl sm:text-[28px] font-medium text-foreground leading-tight">
@@ -212,7 +227,7 @@ export default function ManageInternsPage() {
       )}
 
       {isFormOpen && (
-        <Card className="mb-6 border-border/60">
+        <Card className="mb-6">
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-medium">
               {editingIntern ? `Edit akun — ${editingIntern.name}` : "Tambah akun intern baru"}
@@ -346,7 +361,7 @@ export default function ManageInternsPage() {
         </span>
       </div>
 
-      <div className="bg-card border border-border/60 rounded-xl overflow-hidden">
+      <div className="bg-card rounded-md overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
         {isLoading ? (
           <div className="p-4 space-y-2.5">
             {[...Array(4)].map((_, i) => (
@@ -370,7 +385,7 @@ export default function ManageInternsPage() {
           </div>
         ) : (
           <div className="divide-y divide-border/50">
-            {filteredInterns.map((intern) => (
+            {pagedInterns.map((intern) => (
               <div
                 key={intern.id}
                 className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 hover:bg-secondary/30 transition-colors"
@@ -457,6 +472,14 @@ export default function ManageInternsPage() {
           </div>
         )}
       </div>
+
+      <PaginationBar
+        page={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredInterns.length}
+        itemLabel="peserta"
+        onPageChange={setPage}
+      />
     </div>
   );
 }

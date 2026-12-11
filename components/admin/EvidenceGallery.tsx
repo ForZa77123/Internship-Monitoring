@@ -20,6 +20,7 @@ import {
   EvidenceThumb,
   type EvidencePreview,
 } from "@/components/admin/EvidencePreviewModal";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 
 const TYPE_FILTERS: { value: EvidenceType; label: string }[] = [
   { value: "all", label: "Semua" },
@@ -58,7 +59,7 @@ function TypeBadge({ isStranger }: { isStranger: boolean }) {
   );
 }
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 20;
 
 interface EvidenceGalleryProps {
   initialType?: EvidenceType;
@@ -68,12 +69,12 @@ interface EvidenceGalleryProps {
 export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
   const [date, setDate] = useState<string>(() => todayLocalDate());
   const [type, setType] = useState<EvidenceType>(initialType);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<EvidencePreview | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
 
   useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
+    setPage(1);
   }, [date, type]);
 
   const isToday = date === todayLocalDate();
@@ -96,11 +97,20 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
       ),
     [data]
   );
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const pagedItems = items.slice(startIndex, startIndex + PAGE_SIZE);
   const online = !error && !!data;
 
   return (
     <div className="space-y-4">
-      <div className="bg-card border border-border/60 rounded-xl p-4">
+      <div className="bg-card rounded-md p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="flex flex-col sm:flex-row sm:items-end gap-3">
             <div>
@@ -167,20 +177,21 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
               type="button"
               onClick={() => mutate()}
               disabled={isValidating}
-              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border/70 bg-card text-xs font-medium text-foreground hover:bg-secondary transition-colors disabled:opacity-50 cursor-pointer"
+              title="Perbarui"
+              aria-label="Perbarui"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-secondary/70 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw
-                className={`w-3.5 h-3.5 text-muted-foreground ${isValidating ? "animate-spin" : ""}`}
-                strokeWidth={1.5}
+                className={`w-4 h-4 ${isValidating ? "animate-spin" : ""}`}
+                strokeWidth={1.75}
               />
-              Perbarui
             </button>
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-dashed border-border/80 bg-card p-8 text-center">
+        <div className="rounded-md bg-card p-8 text-center">
           <div className="w-11 h-11 rounded-lg bg-secondary flex items-center justify-center mx-auto mb-3">
             <ServerOff className="w-5 h-5 text-muted-foreground" strokeWidth={1.5} />
           </div>
@@ -220,19 +231,19 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
 
       {!error && items.length > 0 && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-            {items.slice(0, visibleCount).map((item) => {
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {pagedItems.map((item) => {
               const src = evidenceImageSrc(item.url);
               const info = describeEvidence(item);
               return (
                 <div
                   key={item.url || item.filename}
-                  className="rounded-xl border border-border/60 bg-card overflow-hidden hover:border-border transition-colors"
+                  className="rounded-md bg-card overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none"
                 >
                   <EvidenceThumb
                     src={src}
                     alt={`${info.name} ${info.time}`}
-                    className="w-full aspect-[4/3] border-0 border-b"
+                    className="w-full aspect-[4/3] border-0"
                     onOpen={() =>
                       src &&
                       setPreview({
@@ -261,20 +272,16 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
             })}
           </div>
 
-          {visibleCount < items.length && (
-            <div className="flex flex-col items-center gap-2 pt-2">
-              <p className="text-xs text-muted-foreground tabular-nums">
-                Menampilkan {Math.min(visibleCount, items.length)} dari {items.length} foto
-              </p>
-              <button
-                type="button"
-                onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                className="h-9 px-4 rounded-lg border border-border/70 bg-card hover:bg-secondary text-xs font-medium text-foreground transition-colors cursor-pointer"
-              >
-                Muat lebih banyak ({Math.min(PAGE_SIZE, items.length - visibleCount)})
-              </button>
-            </div>
-          )}
+          <PaginationBar
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={items.length}
+            itemLabel="foto"
+            onPageChange={(next) => {
+              setPage(next);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
         </>
       )}
 

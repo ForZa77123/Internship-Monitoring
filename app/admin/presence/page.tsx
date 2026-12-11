@@ -15,6 +15,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -139,7 +140,7 @@ export default function AdminPresenceHistoryPage() {
 
   const { data: rawData, isLoading: isLoadingRaw } = useSWR<RawPresenceResponse>(
     selectedInternId && viewMode === "raw"
-      ? `/api/interns/${selectedInternId}/presence?date=${selectedDate}&page=${currentPage}&limit=20`
+      ? `/api/interns/${selectedInternId}/presence?date=${selectedDate}&page=${currentPage}&limit=15`
       : null,
     fetcher,
     { revalidateOnFocus: false }
@@ -169,20 +170,17 @@ export default function AdminPresenceHistoryPage() {
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-6xl mx-auto">
+    <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-7xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-[28px] font-medium text-foreground leading-tight">
+        <h1 className="text-2xl font-semibold text-foreground tracking-tight">
           Riwayat Kehadiran Harian
         </h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Rekap jam datang, jam keluar, durasi aktif, dan durasi idle per hari dari deteksi kamera AI
-        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Daftar Peserta */}
-        <div className="lg:col-span-4">
-          <div className="lg:sticky lg:top-8 bg-card border border-border/60 rounded-xl overflow-hidden">
+        <div className="lg:col-span-4 xl:col-span-3">
+          <div className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] flex flex-col bg-card rounded-md overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
             <div className="p-4 border-b border-border/50 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-foreground">
@@ -219,7 +217,7 @@ export default function AdminPresenceHistoryPage() {
                 Peserta tidak ditemukan
               </div>
             ) : (
-              <div className="divide-y divide-border/50 max-h-[460px] overflow-y-auto">
+              <div className="divide-y divide-border/40 flex-1 overflow-y-auto">
                 {filteredInterns.map((intern) => {
                   const isSelected = selectedInternId === intern.id;
                   return (
@@ -256,7 +254,7 @@ export default function AdminPresenceHistoryPage() {
         </div>
 
         {/* Panel Rekap Harian & Detail */}
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-8 xl:col-span-9">
           {!selectedInternId ? (
             <div className="text-center py-20 bg-card border border-dashed border-border/60 rounded-xl">
               <Users className="w-8 h-8 text-muted-foreground mx-auto mb-3" strokeWidth={1.5} />
@@ -580,34 +578,15 @@ export default function AdminPresenceHistoryPage() {
                           </TableBody>
                         </Table>
 
-                        {rawPagination && rawPagination.totalPages > 1 && (
-                          <div className="flex items-center justify-between p-4 border-t border-border/50 text-xs text-muted-foreground tabular-nums">
-                            <span>
-                              Halaman <strong className="text-foreground font-medium">{rawPagination.page}</strong> dari{" "}
-                              <strong className="text-foreground font-medium">{rawPagination.totalPages}</strong> ({rawPagination.total} deteksi)
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-2.5 text-xs"
-                                disabled={currentPage <= 1}
-                                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                              >
-                                <ChevronLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
-                                Sebelumnya
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-2.5 text-xs"
-                                disabled={currentPage >= rawPagination.totalPages}
-                                onClick={() => setCurrentPage((p) => p + 1)}
-                              >
-                                Berikutnya
-                                <ChevronRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.5} />
-                              </Button>
-                            </div>
+                        {rawPagination && (
+                          <div className="px-4 pb-4">
+                            <PaginationBar
+                              page={rawPagination.page}
+                              totalPages={rawPagination.totalPages}
+                              totalItems={rawPagination.total}
+                              itemLabel="deteksi"
+                              onPageChange={setCurrentPage}
+                            />
                           </div>
                         )}
                       </>

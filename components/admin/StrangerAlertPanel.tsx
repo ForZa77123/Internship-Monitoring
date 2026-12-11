@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
-import { ShieldAlert, RefreshCw, Images, ServerOff, UserX } from "lucide-react";
+import {
+  ShieldAlert,
+  RefreshCw,
+  Images,
+  ServerOff,
+  UserX,
+} from "lucide-react";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import {
   AI_API_URL,
   evidenceImageSrc,
@@ -20,7 +27,7 @@ import {
   type EvidencePreview,
 } from "@/components/admin/EvidencePreviewModal";
 
-const INITIAL_VISIBLE = 6;
+const PAGE_SIZE = 10;
 
 function sortNewestFirst(items: StrangerAlert[]): StrangerAlert[] {
   return [...items].sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
@@ -39,11 +46,11 @@ function StrangerRow({
   const confidence = formatConfidence(item.confidence_score);
 
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/40 p-2.5">
+    <li className="flex items-center gap-3 rounded-md bg-secondary/50 p-2.5">
       <EvidenceThumb
         src={src}
         alt={`Foto orang tak dikenal ${time}`}
-        className="w-16 h-12 rounded-md shrink-0"
+        className="w-16 h-12 rounded shrink-0 border-0"
         onOpen={() =>
           src &&
           onPreview({
@@ -61,7 +68,7 @@ function StrangerRow({
         <div className="flex items-center justify-between gap-2 mt-1">
           <p className="text-xs text-muted-foreground truncate">{area}</p>
           <span
-            className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900 shrink-0"
+            className="text-xs text-muted-foreground tabular-nums shrink-0"
             title="Skor kemiripan wajah tertinggi terhadap personel terdaftar"
           >
             {confidence}
@@ -77,7 +84,7 @@ function StrangerRow({
  * Polling GET {NEXT_PUBLIC_AI_API_URL}/api/strangers setiap 10 detik.
  */
 export function StrangerAlertPanel() {
-  const [showAll, setShowAll] = useState(false);
+  const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<EvidencePreview | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
 
@@ -93,46 +100,42 @@ export function StrangerAlertPanel() {
   );
 
   const strangers = useMemo(() => sortNewestFirst(data?.strangers ?? []), [data]);
-  const visible = showAll ? strangers : strangers.slice(0, INITIAL_VISIBLE);
+  const totalPages = Math.max(1, Math.ceil(strangers.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const visible = strangers.slice(startIndex, startIndex + PAGE_SIZE);
   const online = !error && !!data;
   const total = data?.total ?? strangers.length;
 
   return (
-    <div className="bg-card border border-border/60 rounded-xl p-4 mb-6">
+    <div className="bg-card rounded-md p-5 mb-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <ShieldAlert
-            className={`w-4 h-4 shrink-0 ${
-              online && total > 0 ? "text-rose-500" : "text-muted-foreground"
-            }`}
-            strokeWidth={1.5}
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-sm font-medium text-foreground">Peringatan orang tak dikenal</h2>
-              {online && (
-                <span
-                  className={`text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded-md border ${
-                    total > 0
-                      ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900"
-                      : "bg-secondary text-muted-foreground border-border/60"
-                  }`}
-                >
-                  {total} hari ini
-                </span>
-              )}
-              <AiServerBadge online={online} checking={isLoading && !data && !error} />
-            </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Wajah di area kerja yang tidak cocok dengan personel terdaftar · pembaruan tiap 10 detik
-            </p>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <ShieldAlert className="w-4 h-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            <h2 className="text-sm font-medium text-foreground">
+              Peringatan orang tak dikenal
+            </h2>
+            {online && (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                · {total} hari ini
+              </span>
+            )}
+            {!online && (
+              <AiServerBadge online={false} checking={isLoading && !data && !error} />
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Link
             href="/admin/evidence?type=stranger"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/70 bg-card hover:bg-secondary text-xs font-medium text-foreground transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-secondary/70 hover:bg-secondary text-xs font-medium text-foreground transition-colors"
           >
             <Images className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
             Galeri bukti
@@ -142,7 +145,8 @@ export function StrangerAlertPanel() {
             onClick={() => mutate()}
             disabled={isValidating}
             title="Muat ulang"
-            className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-border/70 bg-card hover:bg-secondary text-foreground transition-colors disabled:opacity-50 cursor-pointer"
+            aria-label="Muat ulang"
+            className="inline-flex items-center justify-center h-8 w-8 rounded-md bg-secondary/70 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 text-muted-foreground ${isValidating ? "animate-spin" : ""}`}
@@ -154,7 +158,7 @@ export function StrangerAlertPanel() {
 
       <div className="mt-4">
         {error && (
-          <div className="flex items-start gap-3 rounded-lg border border-dashed border-border/80 bg-secondary/30 p-3.5">
+          <div className="flex items-start gap-3 rounded-md bg-secondary/50 p-3.5">
             <ServerOff className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" strokeWidth={1.5} />
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground">Server AI lokal tidak terjangkau</p>
@@ -176,7 +180,7 @@ export function StrangerAlertPanel() {
         )}
 
         {!error && data && strangers.length === 0 && (
-          <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-secondary/30 p-3.5">
+          <div className="flex items-center gap-3 rounded-md bg-secondary/50 p-3.5">
             <UserX className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
             <p className="text-sm text-muted-foreground">
               Belum ada orang tak dikenal yang terdeteksi hari ini.
@@ -198,15 +202,13 @@ export function StrangerAlertPanel() {
                 />
               ))}
             </ul>
-            {strangers.length > INITIAL_VISIBLE && (
-              <button
-                type="button"
-                onClick={() => setShowAll((prev) => !prev)}
-                className="mt-3 text-xs font-medium text-primary hover:underline cursor-pointer"
-              >
-                {showAll ? "Tampilkan lebih sedikit" : `Tampilkan semua (${strangers.length})`}
-              </button>
-            )}
+            <PaginationBar
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={strangers.length}
+              itemLabel="peringatan"
+              onPageChange={setPage}
+            />
           </div>
         )}
       </div>

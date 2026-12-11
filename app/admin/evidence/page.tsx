@@ -20,7 +20,7 @@ export default async function AdminEvidencePage({
     : "all";
 
   return (
-    <div className="p-6 sm:p-8 max-w-7xl mx-auto">
+    <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-7xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl sm:text-[28px] font-medium text-foreground leading-tight">
           Foto Bukti Deteksi

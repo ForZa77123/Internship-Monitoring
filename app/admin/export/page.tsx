@@ -40,10 +40,10 @@ function ReportTypeCard({ id, title, description, icon, isSelected, onClick }: R
     <button
       id={id}
       onClick={onClick}
-      className={`text-left p-4 rounded-xl border transition-all ${
+      className={`text-left p-4 rounded-md transition-colors ${
         isSelected
-          ? "border-primary/40 bg-primary/8 shadow-sm"
-          : "border-border/60 bg-card hover:border-primary/25 hover:bg-secondary/50"
+          ? "bg-primary/10 ring-1 ring-primary/40"
+          : "bg-secondary/50 hover:bg-secondary/80"
       }`}
     >
       <div className="flex items-center gap-3 mb-2">
@@ -64,7 +64,7 @@ export default function ExportPage() {
 
   const interns = internData?.data ?? [];
 
-  const [reportType, setReportType] = useState<"summary" | "logsheet" | "presence">("summary");
+  const [reportType, setReportType] = useState<"logsheet" | "presence">("logsheet");
   const [selectedInternId, setSelectedInternId] = useState<string>("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -114,15 +114,14 @@ export default function ExportPage() {
 
   const reportTypeLabel = (type: string) => {
     switch (type) {
-      case "summary": return "Ringkasan";
-      case "logsheet": return "Logsheet";
-      case "presence": return "Kehadiran";
+      case "logsheet": return "Logsheet Aktivitas";
+      case "presence": return "Rekap Kehadiran Harian";
       default: return type;
     }
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-4xl mx-auto">
+    <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-4xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">Ekspor Laporan</h1>
         <p className="text-muted-foreground text-sm mt-1">
@@ -137,32 +136,24 @@ export default function ExportPage() {
         </div>
       )}
 
-      <Card className="mb-4">
+      <Card className="mb-5">
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Jenis Laporan</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <ReportTypeCard
-              id="report-type-summary"
-              title="Ringkasan"
-              description="Rekap total kehadiran, logsheet, dan jam kerja per peserta."
-              icon={<BarChart3 className="w-5 h-5 text-primary" />}
-              isSelected={reportType === "summary"}
-              onClick={() => setReportType("summary")}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <ReportTypeCard
               id="report-type-logsheet"
-              title="Logsheet"
-              description="Detail tugas, durasi, dan status validasi."
+              title="Logsheet Aktivitas"
+              description="Detail tugas, durasi diklaim vs durasi aktif AI, dan status validasi."
               icon={<FileText className="w-5 h-5 text-primary" />}
               isSelected={reportType === "logsheet"}
               onClick={() => setReportType("logsheet")}
             />
             <ReportTypeCard
               id="report-type-presence"
-              title="Kehadiran"
-              description="Log mentah status presensi dari AI per timestamp."
+              title="Rekap Kehadiran Harian"
+              description="Jam datang, jam keluar, durasi aktif, dan durasi idle per hari."
               icon={<FileSpreadsheet className="w-5 h-5 text-primary" />}
               isSelected={reportType === "presence"}
               onClick={() => setReportType("presence")}
@@ -171,7 +162,7 @@ export default function ExportPage() {
         </CardContent>
       </Card>
 
-      <Card className="mb-4">
+      <Card className="mb-5">
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Filter (Opsional)</CardTitle>
           <CardDescription>

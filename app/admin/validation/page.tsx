@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import { formatProductiveTime, calculateDiscrepancy } from "@/lib/utils";
 
 interface DiscrepancyResult {
@@ -75,27 +76,27 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
   const statusMeta =
     localStatus === "APPROVED"
       ? {
-          label: "Disetujui",
-          dotClass: "bg-emerald-500",
-          textClass: "text-emerald-600 dark:text-emerald-400",
-        }
+        label: "Disetujui",
+        dotClass: "bg-emerald-500",
+        textClass: "text-emerald-600 dark:text-emerald-400",
+      }
       : localStatus === "REJECTED"
-      ? {
+        ? {
           label: "Ditolak",
           dotClass: "bg-rose-500",
           textClass: "text-rose-600 dark:text-rose-400",
         }
-      : hasFlaggedDiscrepancy
-      ? {
-          label: "Perlu cek ulang",
-          dotClass: "bg-amber-500",
-          textClass: "text-amber-600 dark:text-amber-400",
-        }
-      : {
-          label: "Menunggu",
-          dotClass: "bg-muted-foreground/50",
-          textClass: "text-muted-foreground",
-        };
+        : hasFlaggedDiscrepancy
+          ? {
+            label: "Perlu cek ulang",
+            dotClass: "bg-amber-500",
+            textClass: "text-amber-600 dark:text-amber-400",
+          }
+          : {
+            label: "Menunggu",
+            dotClass: "bg-muted-foreground/50",
+            textClass: "text-muted-foreground",
+          };
 
   const handleValidate = async (action: "APPROVED" | "REJECTED") => {
     setIsLoading(true);
@@ -149,11 +150,10 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
             <span>
               Aktif AI{" "}
               <span
-                className={`font-medium ${
-                  hasFlaggedDiscrepancy
+                className={`font-medium ${hasFlaggedDiscrepancy
                     ? "text-amber-600 dark:text-amber-400"
                     : "text-emerald-600 dark:text-emerald-400"
-                }`}
+                  }`}
               >
                 {formatProductiveTime(discrepancy.activePresenceMinutes)} ({matchPercentage}%)
               </span>
@@ -219,11 +219,10 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
                   Catatan kamera AI
                 </h4>
                 <span
-                  className={`text-xs font-medium tabular-nums ${
-                    hasFlaggedDiscrepancy
+                  className={`text-xs font-medium tabular-nums ${hasFlaggedDiscrepancy
                       ? "text-amber-600 dark:text-amber-400"
                       : "text-emerald-600 dark:text-emerald-400"
-                  }`}
+                    }`}
                 >
                   Kesesuaian {matchPercentage}%
                 </span>
@@ -234,11 +233,10 @@ function ValidationRow({ log, onValidated }: { log: ActivityLog; onValidated: ()
                     Durasi aktif terdeteksi kamera
                   </span>
                   <p
-                    className={`text-sm font-medium tabular-nums mt-0.5 ${
-                      hasFlaggedDiscrepancy
+                    className={`text-sm font-medium tabular-nums mt-0.5 ${hasFlaggedDiscrepancy
                         ? "text-amber-600 dark:text-amber-400"
                         : "text-emerald-600 dark:text-emerald-400"
-                    }`}
+                      }`}
                   >
                     {formatProductiveTime(discrepancy.activePresenceMinutes)}
                   </p>
@@ -348,7 +346,7 @@ export default function ValidationPage() {
   };
 
   return (
-    <div className="p-6 sm:p-8 max-w-5xl mx-auto">
+    <div className="px-5 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl sm:text-[28px] font-medium text-foreground leading-tight">
           Validasi Logsheet
@@ -379,21 +377,6 @@ export default function ValidationPage() {
               {tab.label}
             </Button>
           ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-            Perlu cek ulang (&lt;50% aktif AI)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Disetujui
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-            Ditolak
-          </span>
         </div>
       </div>
 
@@ -435,35 +418,14 @@ export default function ValidationPage() {
             )}
           </section>
 
-          {pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t border-border/50 text-xs text-muted-foreground tabular-nums">
-              <span>
-                Halaman <strong className="text-foreground font-medium">{pagination.page}</strong> dari{" "}
-                <strong className="text-foreground font-medium">{pagination.totalPages}</strong> ({pagination.total} data)
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 px-2.5 text-xs"
-                  disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                >
-                  <ChevronLeft className="w-3.5 h-3.5 mr-1" strokeWidth={1.5} />
-                  Sebelumnya
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 px-2.5 text-xs"
-                  disabled={currentPage >= pagination.totalPages}
-                  onClick={() => setCurrentPage((p) => p + 1)}
-                >
-                  Berikutnya
-                  <ChevronRight className="w-3.5 h-3.5 ml-1" strokeWidth={1.5} />
-                </Button>
-              </div>
-            </div>
+          {pagination && (
+            <PaginationBar
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              totalItems={pagination.total}
+              itemLabel="logsheet"
+              onPageChange={setCurrentPage}
+            />
           )}
         </div>
       )}
