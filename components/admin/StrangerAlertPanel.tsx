@@ -9,6 +9,8 @@ import {
   Images,
   ServerOff,
   UserX,
+  UserPlus,
+  CheckCircle2,
 } from "lucide-react";
 import { PaginationBar } from "@/components/ui/pagination-bar";
 import {
@@ -16,6 +18,7 @@ import {
   evidenceImageSrc,
   fetchStrangers,
   formatConfidence,
+  normalizeEvidencePath,
   splitAiTimestamp,
   type StrangerAlert,
   type StrangersResponse,
@@ -26,6 +29,7 @@ import {
   EvidenceThumb,
   type EvidencePreview,
 } from "@/components/admin/EvidencePreviewModal";
+import { EnrollModal } from "@/components/admin/EnrollModal";
 
 const PAGE_SIZE = 10;
 
@@ -41,9 +45,22 @@ function StrangerRow({
   onPreview: (preview: EvidencePreview) => void;
 }) {
   const { date, time } = splitAiTimestamp(item.timestamp);
-  const src = evidenceImageSrc(item.evidence_url);
+  const evidencePath = normalizeEvidencePath(item.evidence_url);
+  const src = evidenceImageSrc(evidencePath);
   const area = item.area_id || "Area tidak diketahui";
   const confidence = formatConfidence(item.confidence_score);
+
+  const openLightbox = () => {
+    if (!src) return;
+    onPreview({
+      src,
+      title: `Orang tak dikenal · ${time}`,
+      subtitle: `${date} · ${area} · Kemiripan ${confidence}`,
+      evidencePath: evidencePath ?? undefined,
+      isStranger: true,
+      enrolledAs: item.enrolled_as,
+    });
+  };
 
   return (
     <li className="flex items-center gap-3 rounded-md bg-secondary/50 p-2.5">
@@ -51,14 +68,7 @@ function StrangerRow({
         src={src}
         alt={`Foto orang tak dikenal ${time}`}
         className="w-16 h-12 rounded shrink-0 border-0"
-        onOpen={() =>
-          src &&
-          onPreview({
-            src,
-            title: `Orang tak dikenal · ${time}`,
-            subtitle: `${date} · ${area} · Kemiripan ${confidence}`,
-          })
-        }
+        onOpen={openLightbox}
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
@@ -67,12 +77,31 @@ function StrangerRow({
         </div>
         <div className="flex items-center justify-between gap-2 mt-1">
           <p className="text-xs text-muted-foreground truncate">{area}</p>
-          <span
-            className="text-xs text-muted-foreground tabular-nums shrink-0"
-            title="Skor kemiripan wajah tertinggi terhadap personel terdaftar"
-          >
-            {confidence}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span
+              className="text-xs text-muted-foreground tabular-nums"
+              title="Skor kemiripan wajah tertinggi terhadap personel terdaftar"
+            >
+              {confidence}
+            </span>
+            {item.enrolled_as ? (
+              <span className="inline-flex items-center gap-1 rounded bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="w-2.5 h-2.5" />
+                Terdaftar: {item.enrolled_as}
+              </span>
+            ) : (
+              src && (
+                <button
+                  type="button"
+                  onClick={openLightbox}
+                  className="inline-flex items-center gap-1 rounded bg-primary/10 hover:bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary transition-colors cursor-pointer"
+                >
+                  <UserPlus className="w-2.5 h-2.5" />
+                  + Daftarkan
+                </button>
+              )
+            )}
+          </div>
         </div>
       </div>
     </li>
@@ -86,6 +115,7 @@ function StrangerRow({
 export function StrangerAlertPanel() {
   const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<EvidencePreview | null>(null);
+  const [enrollOpen, setEnrollOpen] = useState(false);
   const closePreview = useCallback(() => setPreview(null), []);
 
   const { data, error, isLoading, isValidating, mutate } = useSWR<StrangersResponse>(
@@ -133,6 +163,14 @@ export function StrangerAlertPanel() {
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setEnrollOpen(true)}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium transition-colors cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+            Enroll AI
+          </button>
           <Link
             href="/admin/evidence?type=stranger"
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-secondary/70 hover:bg-secondary text-xs font-medium text-foreground transition-colors"
@@ -214,6 +252,7 @@ export function StrangerAlertPanel() {
       </div>
 
       <EvidencePreviewModal preview={preview} onClose={closePreview} />
+      <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} />
     </div>
   );
 }

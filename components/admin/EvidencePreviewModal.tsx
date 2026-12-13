@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, ExternalLink, ImageOff } from "lucide-react";
+import { X, ExternalLink, ImageOff, CheckCircle2 } from "lucide-react";
+import { QuickEnrollForm } from "@/components/admin/QuickEnrollForm";
 
 export interface EvidencePreview {
   src: string;
   title: string;
   subtitle?: string;
+  evidencePath?: string;
+  isStranger?: boolean;
+  enrolledAs?: string;
 }
 
 interface EvidencePreviewModalProps {
@@ -17,10 +21,12 @@ interface EvidencePreviewModalProps {
 /** Modal pratinjau foto bukti deteksi; tutup dengan Esc, klik latar, atau tombol X. */
 export function EvidencePreviewModal({ preview, onClose }: EvidencePreviewModalProps) {
   const [failed, setFailed] = useState(false);
+  const [enrolledLabel, setEnrolledLabel] = useState<string | undefined>(preview?.enrolledAs);
 
   useEffect(() => {
     setFailed(false);
-  }, [preview?.src]);
+    setEnrolledLabel(preview?.enrolledAs);
+  }, [preview?.src, preview?.enrolledAs]);
 
   useEffect(() => {
     if (!preview) return;
@@ -78,7 +84,7 @@ export function EvidencePreviewModal({ preview, onClose }: EvidencePreviewModalP
           </div>
         </div>
 
-        <div className="bg-black flex items-center justify-center max-h-[75vh]">
+        <div className="bg-black flex items-center justify-center max-h-[60vh]">
           {failed ? (
             <div className="flex flex-col items-center gap-2 py-16 text-center">
               <ImageOff className="w-6 h-6 text-white/60" strokeWidth={1.5} />
@@ -91,10 +97,32 @@ export function EvidencePreviewModal({ preview, onClose }: EvidencePreviewModalP
               src={preview.src}
               alt={preview.title}
               onError={() => setFailed(true)}
-              className="max-h-[75vh] w-auto max-w-full object-contain"
+              className="max-h-[60vh] w-auto max-w-full object-contain"
             />
           )}
         </div>
+
+        {preview.isStranger && preview.evidencePath && (
+          <div className="border-t border-border/60 bg-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-foreground">
+                Daftarkan Subjek Ini Langsung ke Otak AI
+              </p>
+              {enrolledLabel && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="w-3 h-3" />
+                  Terdaftar: {enrolledLabel}
+                </span>
+              )}
+            </div>
+            <QuickEnrollForm
+              evidenceUrls={[preview.evidencePath]}
+              onSuccess={() => {
+                if (!enrolledLabel) setEnrolledLabel("Baru didaftarkan");
+              }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

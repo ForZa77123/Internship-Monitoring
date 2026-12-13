@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
-import { RefreshCw, ServerOff, ImageOff } from "lucide-react";
+import { RefreshCw, ServerOff, ImageOff, UserPlus, CheckCircle2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   AI_API_URL,
   evidenceImageSrc,
   fetchEvidenceList,
+  normalizeEvidencePath,
   splitAiTimestamp,
   todayLocalDate,
   type EvidenceItem,
@@ -20,6 +21,7 @@ import {
   EvidenceThumb,
   type EvidencePreview,
 } from "@/components/admin/EvidencePreviewModal";
+import { EnrollModal } from "@/components/admin/EnrollModal";
 import { PaginationBar } from "@/components/ui/pagination-bar";
 
 const TYPE_FILTERS: { value: EvidenceType; label: string }[] = [
@@ -71,6 +73,7 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
   const [type, setType] = useState<EvidenceType>(initialType);
   const [page, setPage] = useState(1);
   const [preview, setPreview] = useState<EvidencePreview | null>(null);
+  const [enrollOpen, setEnrollOpen] = useState(false);
   const closePreview = useCallback(() => setPreview(null), []);
 
   useEffect(() => {
@@ -168,11 +171,19 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <AiServerBadge online={online} checking={isLoading && !data && !error} />
             {online && (
               <span className="text-xs text-muted-foreground tabular-nums">{data?.total ?? items.length} foto</span>
             )}
+            <button
+              type="button"
+              onClick={() => setEnrollOpen(true)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium transition-colors cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+              Enroll AI
+            </button>
             <button
               type="button"
               onClick={() => mutate()}
@@ -233,8 +244,22 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {pagedItems.map((item) => {
-              const src = evidenceImageSrc(item.url);
+              const evidencePath = normalizeEvidencePath(item.url);
+              const src = evidenceImageSrc(evidencePath);
               const info = describeEvidence(item);
+              const openLightbox = () => {
+                if (!src) return;
+                setPreview({
+                  src,
+                  title: `${info.name} · ${info.time}`,
+                  subtitle: `${item.filename} · ${date}${
+                    typeof item.size_kb === "number" ? ` · ${item.size_kb.toFixed(1)} KB` : ""
+                  }`,
+                  evidencePath: evidencePath ?? undefined,
+                  isStranger: info.isStranger,
+                  enrolledAs: item.enrolled_as,
+                });
+              };
               return (
                 <div
                   key={item.url || item.filename}
@@ -244,16 +269,7 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
                     src={src}
                     alt={`${info.name} ${info.time}`}
                     className="w-full aspect-[4/3] border-0"
-                    onOpen={() =>
-                      src &&
-                      setPreview({
-                        src,
-                        title: `${info.name} · ${info.time}`,
-                        subtitle: `${item.filename} · ${date}${
-                          typeof item.size_kb === "number" ? ` · ${item.size_kb.toFixed(1)} KB` : ""
-                        }`,
-                      })
-                    }
+                    onOpen={openLightbox}
                   />
                   <div className="p-3">
                     <div className="flex items-center justify-between gap-2">
@@ -266,6 +282,27 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
                       </p>
                       <TypeBadge isStranger={info.isStranger} />
                     </div>
+                    {info.isStranger && (
+                      <div className="mt-2 pt-2 border-t border-border/50">
+                        {item.enrolled_as ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Terdaftar: {item.enrolled_as}
+                          </span>
+                        ) : (
+                          src && (
+                            <button
+                              type="button"
+                              onClick={openLightbox}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                            >
+                              <UserPlus className="w-3 h-3" />
+                              + Daftarkan ke Otak AI
+                            </button>
+                          )
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -286,6 +323,7 @@ export function EvidenceGallery({ initialType = "all" }: EvidenceGalleryProps) {
       )}
 
       <EvidencePreviewModal preview={preview} onClose={closePreview} />
+      <EnrollModal open={enrollOpen} onClose={() => setEnrollOpen(false)} />
     </div>
   );
 }
