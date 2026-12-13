@@ -115,23 +115,3 @@ model LeaveRequest {
   @@index([type])
   @@map("leave_requests")
 }
-
-model EvidenceSnapshot {
-  id               String    @id @default(cuid())
-  eventType        String
-  personnelId      String
-  areaId           String?
-  status           String?
-  physicalState    String?
-  confidenceScore  Float?
-  evidenceUrl      String
-  localEvidenceUrl String?
-  enrolledAs       String?
-  enrolledAt       DateTime?
-  capturedAt       DateTime  @default(now())
-
-  @@unique([evidenceUrl])
-  @@index([eventType, capturedAt])
-  @@index([capturedAt])
-  @@map("evidence_snapshots")
-}

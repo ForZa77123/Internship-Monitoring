@@ -51,12 +51,10 @@ export function normalizeEventType(value: unknown): AiEventType | null {
   return (AI_EVENT_TYPES as readonly string[]).includes(upper) ? (upper as AiEventType) : null;
 }
 
-/** Terima evidence_url relatif ("/api/evidence/...") atau URL HTTPS publik (mis. Supabase Storage). */
+/** Hanya terima evidence_url relatif yang aman: "/api/evidence/...". */
 export function normalizeEvidenceUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
-  if (!trimmed || trimmed.includes("..")) return null;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  if (trimmed.startsWith("/api/evidence/")) return trimmed;
-  return null;
+  if (!trimmed.startsWith("/api/evidence/") || trimmed.includes("..")) return null;
+  return trimmed;
 }

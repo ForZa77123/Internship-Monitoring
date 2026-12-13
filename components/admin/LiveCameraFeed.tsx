@@ -12,7 +12,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-import { AI_EDGE_URL } from "@/lib/ai-client";
+const STREAM_SERVER_URL =
+  process.env.NEXT_PUBLIC_STREAM_SERVER_URL || "http://127.0.0.1:5001";
 
 export function LiveCameraFeed() {
   // Default ringkas agar daftar status peserta langsung terlihat di layar pertama
@@ -216,7 +217,7 @@ export function LiveCameraFeed() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 key={streamRetryKey}
-                src={`${AI_EDGE_URL}/video_feed?t=${streamRetryKey}`}
+                src={`${STREAM_SERVER_URL}/video_feed?t=${streamRetryKey}`}
                 alt="CCTV AI Feed"
                 draggable={false}
                 onError={() => setStreamOnline(false)}
@@ -244,10 +245,10 @@ export function LiveCameraFeed() {
               <AlertCircle className="w-6 h-6 text-rose-400" strokeWidth={1.5} />
               <div>
                 <p className="text-sm font-medium text-white">
-                  Live Kamera AI sedang offline (PC monitoring tidak aktif)
+                  Stream kamera belum aktif
                 </p>
                 <p className="text-xs text-white/70 mt-1">
-                  Pastikan gateway AI (<code className="font-mono text-white/90">{AI_EDGE_URL}</code>) aktif. Log &amp; galeri foto bukti dari Supabase tetap tersedia.
+                  Jalankan <code className="font-mono text-white/90">core_monitoring.py</code> di {STREAM_SERVER_URL}
                 </p>
                 <p className="text-xs text-white/50 mt-1.5 inline-flex items-center gap-1.5">
                   <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.5} />
